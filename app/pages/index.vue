@@ -4,17 +4,19 @@
 </script>
 
 <script setup>
-  import { onMounted, onUnmounted, ref } from 'vue';
+  import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
   import { cn } from '@/lib/utils';
 
   import { useCalendarStore } from '@/stores/calendarStore';
   import { useCssVariables } from '@/stores/cssVariableStore';
 
-  import { Button } from '@/components/ui/button';
-  import { Input } from '@/components/ui/input';
-  import { Label } from '@/components/ui/label';
+  import Slider from '@/components/ui/slider/Slider.vue';
+  import { AccordionRoot } from 'radix-vue';
+  import { CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
+  import ColorField from '@/components/app/editor/ColorField.vue';
   import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-  import { Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupLabel, SidebarHeader, SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+  import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
 
   import { BrandBadge } from '@/components/app';
   import { CalendarPage } from '@/components/app/calendar';
@@ -22,7 +24,12 @@
   import { PagePatternOptions } from '@/components/app/calendar/styles';
   import { FontEditor } from '@/components/app/editor';
   import { BetaWarningSidebarGroup, ImportICSSidebarGroup, MonthSelectorSidebarGroup } from '@/components/app/sidebar';
-  import { Checkbox } from '@/components/ui/checkbox';
+  import DayLabelEditor from '@/components/app/editor/DayLabelEditor.vue';
+
+  const SidebarDials = import.meta.env.DEV
+    ? defineAsyncComponent(() => import("@/components/app/sidebar/SidebarDials.vue"))
+    : null;
+  const sidebarWidth = ref(20);
 
   const calendarStore = useCalendarStore();
   const cssVariablesStore = useCssVariables();
@@ -82,6 +89,7 @@
       class="h-[18in] w-[12in]"
     />
   </div>
+  <SidebarDials v-if="SidebarDials" @width="sidebarWidth = $event" />
   <SidebarProvider :class="cn($style.SidebarProvider, 'print:hidden')">
     <SidebarInset :class="cn($style.SidebarInset)">
       <CalendarPage
@@ -96,159 +104,88 @@
       <SidebarHeader class="flex flex-row-reverse items-start justify-between">
         <BrandBadge />
       </SidebarHeader>
-      <SidebarContent>
+      <SidebarContent class="gap-0">
         <MonthSelectorSidebarGroup />
-        <ImportICSSidebarGroup />
-        <hr>
-        <SidebarGroup>
-          <SidebarGroupLabel>Page</SidebarGroupLabel>
-          <Label>
-            Pattern
-            <Select v-model="cssPagePattern">
-              <SelectTrigger class="text-xs basis-[25%] grow-0 shadow-none border-none">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectGroup>
-                  <SelectItem
-                    v-for="pattern of PagePatternOptions"
-                    :key="pattern.value"
-                    :value="pattern.value"
-                  >
-                    {{ pattern.label }}
-                  </SelectItem>
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Label>
-          <Label>
-            Background <small>Primary</small>
-            <Input
-              v-model="cssPageColorA"
-              type="color"
+        <AccordionRoot type="multiple" :default-value="['background', 'padding']">
+          <InspectorSection value="import" title="Import calendars" :icon="FileUp">
+            <ImportICSSidebarGroup />
+          </InspectorSection>
+          <InspectorSection value="events" title="Event text" :icon="List">
+            <fieldset class="min-w-0">
+              <legend class="mb-2 text-xs font-medium">Standard</legend>
+              <FontEditor prefix="calendar_content" />
+            </fieldset>
+            <fieldset class="min-w-0">
+              <legend class="mb-2 text-xs font-medium">Highlighted</legend>
+              <FontEditor prefix="calendar_content-highlight" />
+            </fieldset>
+          </InspectorSection>
+          <div aria-hidden="true" class="h-2 border-t border-sidebar-border bg-muted" />
+          <InspectorSection value="heading" title="Month &amp; year" :icon="Type">
+            <fieldset class="min-w-0">
+              <legend class="mb-2 text-xs font-medium">Month</legend>
+              <FontEditor prefix="calendar_month" />
+            </fieldset>
+            <fieldset class="min-w-0">
+              <legend class="mb-2 text-xs font-medium">Year</legend>
+              <FontEditor prefix="calendar_year" />
+            </fieldset>
+          </InspectorSection>
+          <InspectorSection value="background" title="Page background" :icon="PaintBucket">
+            <div class="flex items-center justify-between text-xs font-medium">
+              Pattern
+              <Select v-model="cssPagePattern">
+                <SelectTrigger aria-label="Pattern" class="h-8 w-40 bg-background">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectGroup>
+                    <SelectItem
+                      v-for="pattern of PagePatternOptions"
+                      :key="pattern.value"
+                      :value="pattern.value"
+                    >
+                      {{ pattern.label }}
+                    </SelectItem>
+                  </SelectGroup>
+                </SelectContent>
+              </Select>
+            </div>
+            <ColorField v-model="cssPageColorA" label="Primary" />
+            <ColorField v-model="cssPageColorB" label="Secondary" />
+            <ColorField v-model="cssPageColorC" label="Tertiary" />
+            <Slider v-model="cssPagePatternSize" label="Pattern size" :min="1" :max="100" />
+          </InspectorSection>
+          <InspectorSection value="padding" title="Page padding" :icon="Scaling">
+            <div class="grid grid-cols-2 gap-x-5 gap-y-2">
+              <Slider v-model="cssPagePaddingTop" label="Top" :min="1" :max="96" />
+              <Slider v-model="cssPagePaddingRight" label="Right" :min="1" :max="96" />
+              <Slider v-model="cssPagePaddingBottom" label="Bottom" :min="1" :max="96" />
+              <Slider v-model="cssPagePaddingLeft" label="Left" :min="1" :max="96" />
+            </div>
+          </InspectorSection>
+          <InspectorSection value="grid" title="Day grid" :icon="Grid2X2">
+            <ColorField v-model="cssDaygridRowBackground" label="Weekdays" />
+            <ColorField v-model="cssDaygridWeekendBackground" label="Weekends" />
+            <ColorField v-model="cssDaygridBorderColor" label="Border" />
+            <div class="grid grid-cols-2 gap-5">
+              <Slider v-model="cssDaygridBorderWidth" label="Width" :min="0" :max="25" />
+              <Slider v-model="cssDaygridBorderRadius" label="Radius" :min="0" :max="25" />
+            </div>
+          </InspectorSection>
+          <InspectorSection value="days" title="Days of the week" :icon="CalendarDays">
+            <DayLabelEditor
+              v-model="cssDayMonthVisible"
+              title="Day numbers"
+              prefix="calendar_day-of-month"
             />
-          </Label>
-          <Label>
-            Background <small>Secondary</small>
-            <Input
-              v-model="cssPageColorB"
-              type="color"
+            <DayLabelEditor
+              v-model="cssDayWeekVisible"
+              title="Weekday names"
+              prefix="calendar_day-of-week"
             />
-          </Label>
-          <Label>
-            Background <small>Tertiary</small>
-            <Input
-              v-model="cssPageColorC"
-              type="color"
-            />
-          </Label>
-          <Input
-            v-model="cssPagePatternSize"
-            type="range"
-            min="1"
-            max="100"
-            step="1"
-          />
-          <Label>
-            Page Padding (Top/Right/Bottom/Left)
-            <Input
-              v-model="cssPagePaddingTop"
-              class="w-full"
-              type="range"
-              min="1"
-              max="96"
-            />
-            <Input
-              v-model="cssPagePaddingRight"
-              class="w-full"
-              type="range"
-              min="1"
-              max="96"
-            />
-            <Input
-              v-model="cssPagePaddingBottom"
-              class="w-full"
-              type="range"
-              min="1"
-              max="96"
-            />
-            <Input
-              v-model="cssPagePaddingLeft"
-              class="w-full"
-              type="range"
-              min="1"
-              max="96"
-            />
-          </Label>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Year</SidebarGroupLabel>
-          <FontEditor prefix="calendar_year" />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Month</SidebarGroupLabel>
-          <FontEditor prefix="calendar_month" />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Day Grid</SidebarGroupLabel>
-          <Label>
-            Day Background
-            <Input
-              v-model="cssDaygridRowBackground"
-              type="color"
-            />
-          </Label>
-          <Label>
-            Weekend Background
-            <Input
-              v-model="cssDaygridWeekendBackground"
-              type="color"
-            />
-          </Label>
-          <Label>
-            Border Color
-            <Input
-              v-model="cssDaygridBorderColor"
-              type="color"
-            />
-          </Label>
-          <Label>
-            Border Width
-            <Input
-              v-model="cssDaygridBorderWidth"
-              type="range"
-              min="0"
-              max="25"
-            />
-          </Label>
-          <Label>
-            Border Radius
-            <Input
-              v-model="cssDaygridBorderRadius"
-              type="range"
-              min="0"
-              max="25"
-            />
-          </Label>
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Day of Month</SidebarGroupLabel>
-          <Checkbox v-model:checked="cssDayMonthVisible" />
-          <FontEditor prefix="calendar_day-of-month" />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Day of Week</SidebarGroupLabel>
-          <Checkbox v-model:checked="cssDayWeekVisible" />
-          <FontEditor prefix="calendar_day-of-week" />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Highlighted Events</SidebarGroupLabel>
-          <FontEditor prefix="calendar_content-highlight" />
-        </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>Event Content</SidebarGroupLabel>
-          <FontEditor prefix="calendar_content" />
-        </SidebarGroup>
+          </InspectorSection>
+        </AccordionRoot>
       </SidebarContent>
       <SidebarFooter class="p-0">
         <BetaWarningSidebarGroup />
@@ -259,7 +196,7 @@
 
 <style module>
 .SidebarProvider {
-  --sidebar-width: 20rem !important;
+  --sidebar-width: v-bind("sidebarWidth + 'rem'") !important;
 }
 
 .SidebarInset {

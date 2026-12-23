@@ -17,6 +17,7 @@ const root = join(dirname(path), 'app')
 
 export default {
   root,
+  server: { allowedHosts: ["parsec"] },
   plugins: [
     patchCssModules(),
     viteVue(),

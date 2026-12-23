@@ -3,7 +3,6 @@ import { TrashIcon } from 'lucide-vue-next';
 
 import { Button } from '@/components/ui/button';
 import { DropTarget } from '@/components/ui/drop-target';
-import { SidebarGroup, SidebarGroupLabel } from '@/components/ui/sidebar';
 
 import { useCalendarStore } from '@/stores/calendarStore';
 
@@ -17,11 +16,9 @@ async function importFiles(files) {
 </script>
 
 <template>
-  <SidebarGroup>
-    <SidebarGroupLabel>Import ICS</SidebarGroupLabel>
-    <DropTarget multiple accepts=".ics" @selected="importFiles($event)">
+    <DropTarget multiple accept=".ics" @selected="importFiles($event)">
       <template v-slot:label>
-        drop <code>.ics</code> files, or click to select.
+        Drop .ics files or click to browse
       </template>
       <ul v-if="store.icsCalendars.size > 0" class="mt-3 pt-3 border-t space-y-2">
         <li v-for="cal of store.icsCalendars.values()" :key="cal.id" class="flex flex-row justify-between items-center">
@@ -34,5 +31,4 @@ async function importFiles(files) {
         </li>
       </ul>
     </DropTarget>
-  </SidebarGroup>
 </template>

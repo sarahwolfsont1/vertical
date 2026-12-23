@@ -8,14 +8,14 @@ const store = useCalendarStore();
 </script>
 
 <template>
-  <SidebarGroup>
-    <SidebarGroupLabel>Select Calendar</SidebarGroupLabel>
+  <SidebarGroup class="px-4 pb-4 pt-0">
+    <SidebarGroupLabel class="px-0">Calendar</SidebarGroupLabel>
     <div class="flex flex-row space-x-3">
       <Select
         :model-value="String(store.currentMonth)"
         @update:model-value="store.currentMonth = parseInt($event)"
       > 
-        <SelectTrigger>
+        <SelectTrigger aria-label="Month" class="bg-background">
           <SelectValue placeholder="Month" />
         </SelectTrigger>
         <SelectContent>
@@ -34,7 +34,7 @@ const store = useCalendarStore();
         :model-value="String(store.currentYear)"
         @update:model-value="store.currentYear = parseInt($event)"
       > 
-        <SelectTrigger>
+        <SelectTrigger aria-label="Year" class="bg-background">
           <SelectValue placeholder="Year" />
         </SelectTrigger>
         <SelectContent>

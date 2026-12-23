@@ -22,11 +22,6 @@
         <BugIcon size="12px" />
       </Button>
       <div class="flex flex-col space-y-2 items-end my-1">
-        <a class="text-right inline" target="_blank" rel="noopener noreferrer" href="https://github.com/lygaret/vertical">
-          <span class="sr-only">Github Repo</span>
-          <img class="inline mr-1" src="https://img.shields.io/static/v1?label=lygaret&message=vertical&color=blue&logo=github" referrerpolicy="no-referrer" alt="github repo badge" />
-          <img class="inline" src="https://img.shields.io/github/last-commit/lygaret/vertical.svg" referrerpolicy="no-referrer" alt="github commit badge" />
-        </a>
         <small>✌️ ❤️ &nbsp;🌮 from east boulder county</small>
       </div>
     </div>

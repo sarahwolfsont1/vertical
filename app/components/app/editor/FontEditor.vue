@@ -54,20 +54,22 @@ const previewStyle = computed(() => ({
         :style="previewStyle"
       />
     </div>
-    <div class="flex flex-row space-x-4">
+    <div class="flex items-center gap-2">
       <Input
         v-model="fontColor"
         type="color"
-        class="w-12 p-1"
+        class="w-12 shrink-0 cursor-pointer rounded-md bg-background p-1" aria-label="Font color"
       />
       <Toggle
         v-model:pressed="fontWeight"
+        aria-label="Bold"
         class="w-8 p-1"
       >
         <FontBoldIcon />
       </Toggle>
       <Toggle
         v-model:pressed="fontStyle"
+        aria-label="Italic"
         class="w-8 p-1"
       >
         <FontItalicIcon />
