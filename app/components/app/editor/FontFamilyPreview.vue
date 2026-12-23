@@ -1,74 +1,36 @@
 <script setup>
-import { cn } from '@/lib/utils';
-import { defineProps, onMounted, ref, onUnmounted, watch } from 'vue';
+import { watchEffect } from 'vue';
+import { fontStylesheet } from '@/lib/useGoogleFonts';
 
 const props = defineProps({
-  font: {
-    type: [Object, String],
-    required: true
-  },
-  style: {
-    type: Object,
-    required: false,
-    default: null
-  }
+  font: { type: Object, required: true },
+  style: { type: Object, default: null },
+  preview: Boolean,
 });
 
-const isLoading = ref(true);
-const loadedPreviewFace = ref(null);
-
-async function loadFontPreview(font) {
-  if (typeof font === 'string' || font.category === 'local') {
-    isLoading.value = false;
+// Only request the characters needed for visible names in the virtualized list.
+watchEffect((cleanup) => {
+  const font = props.font;
+  if (!props.preview || font.category === 'local') return;
+  if (!font.menu) {
+    const link = fontStylesheet(font.family, true);
+    cleanup(() => link.remove());
     return;
   }
-
-  const previewFamily = `Preview ${font.family}`;
-  const previewFace = new FontFace(previewFamily, `url(${font.menu})`);
-  try {
-    await previewFace.load();
-    document.fonts.add(previewFace);
-
-    loadedPreviewFace.value = previewFace
-    isLoading.value = false
-  } catch (error) {
-    console.error("couldn't load font preview", font.family, error);
-    isLoading.value = false;
-  }
-}
-
-function removeFontPreview() {
-  if (!loadedPreviewFace.value)
-    return;
-
-  document.fonts.delete(loadedPreviewFace.value);
-
-  loadedPreviewFace.value = null;
-  isLoading.value = true;
-}
-
-onMounted(() => {
-  loadFontPreview(props.font);
-});
-
-onUnmounted(() => {
-  removeFontPreview();
-});
-
-watch(() => props.font, (font) => {
-  removeFontPreview();
-  loadFontPreview(font);
+  const face = new FontFace('Preview ' + font.family, 'url(' + font.menu + ')');
+  document.fonts.add(face);
+  cleanup(() => document.fonts.delete(face));
 });
 </script>
 
 <template>
-  <div class="flex flex-row justify-between items-center w-full">
-    <span 
-      :class="cn('text-xl', isLoading && 'animate-pulse bg-muted')"
-      :style="{ ...props.style || {}, fontFamily: `Preview ${font.family}, ${font.family}` }"
+  <div class="flex w-full min-w-0 items-center justify-between gap-2">
+    <span
+      class="truncate text-xl"
+      :style="{ ...props.style, fontFamily: preview && font.menu ? 'Preview ' + font.family : font.family }"
     >
       {{ font.family }}
     </span>
-    <small class="text-muted-foreground">{{ font.category }}</small>
+    <small class="shrink-0 text-muted-foreground">{{ font.category }}</small>
   </div>
 </template>

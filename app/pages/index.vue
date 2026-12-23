@@ -7,6 +7,7 @@
   import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
   import { cn } from '@/lib/utils';
 
+  import { useGoogleFonts } from '@/lib/useGoogleFonts';
   import { useCalendarStore } from '@/stores/calendarStore';
   import { useCssVariables } from '@/stores/cssVariableStore';
 
@@ -40,6 +41,7 @@
   const sidebarWidth = ref(20);
   const viewTransition = ref({});
 
+  useGoogleFonts();
   const calendarStore = useCalendarStore();
   const cssVariablesStore = useCssVariables();
 

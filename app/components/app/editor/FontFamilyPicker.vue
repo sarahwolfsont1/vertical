@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watchEffect } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useState } from '/:hooks.js';
 
 import { ListboxContent, ListboxFilter, ListboxItem, ListboxRoot, ListboxVirtualizer } from 'radix-vue';
@@ -27,7 +27,7 @@ const allowedFonts = computed(() => {
     { family: 'serif', category: 'local' },
     { family: 'cursive', category: 'local' },
     { family: 'monospace', category: 'local' },
-    ...(settings.allowGoogle ? googleFonts : []),
+    ...(settings.allowGoogle ? googleFonts ?? [] : []),
   ];
 });
 
@@ -63,30 +63,20 @@ const selectedFont   = computed(() => {
   return selected
 })
 
-function loadFullFont(font) {
-  if (font == null || font.category === 'local') 
-    return;
-
-  const linkId = `google-font-${font.family}`;
-  if (document.getElementById(linkId)) 
-    return;
-
-  const link = document.createElement("link");
-  const family = font.family.replace(" ", "+");
-
-  link.id = linkId;
-  link.rel = "stylesheet";
-  link.href = `https://fonts.googleapis.com/css2?family=${family}&display=swap`;
-  document.head.appendChild(link);
+function selectFont(family) {
+  if (!family) return;
+  selectedFamily.value = family;
+  open.value = false;
 }
 
-// Watch for changes in selection to load full fonts
-watchEffect(() => {
-  if (selectedFont.value)
-    loadFullFont(selectedFont.value)
+watch(open, (isOpen) => {
+  if (isOpen) return;
+  searchCategory.value = null;
+  searchTerm.value = '';
+});
 
-  open.value = false
-  searchTerm.value = ""
+watch(() => settings.allowGoogle, () => {
+  searchCategory.value = null;
 });
 </script>
 
@@ -97,7 +87,7 @@ watchEffect(() => {
         variant="outline"
         :aria-expanded="open" 
         role="combobox" 
-        class="font-inherit weight-inherit style-inherit grow justify-between"
+        class="font-inherit weight-inherit style-inherit min-w-0 grow justify-between"
       >
         <FontFamilyPreview
           v-if="selectedFont"
@@ -113,7 +103,7 @@ watchEffect(() => {
       side="bottom"
       :side-offset="0"
     >
-      <ListboxRoot v-model="selectedFamily">
+      <ListboxRoot :model-value="selectedFamily" @update:model-value="selectFont">
         <ListboxFilter
           as="div"
           class="w-full flex items-center justify-between rounded-sm focus-within:outline-none focus-within:ring-1 focus-within:ring-ring"
@@ -145,8 +135,8 @@ watchEffect(() => {
             </SelectContent>
           </Select>
         </ListboxFilter>
+        <FontGoogleConsent class="bg-muted" />
         <ListboxContent :class="cn($style.ListboxContent, 'overflow-y-auto overflow-x-hidden')">
-          <FontGoogleConsent class="bg-muted b-primary bb-1" />
           <ListboxVirtualizer
             v-slot="{ option }"
             :options="filteredFonts"
@@ -157,9 +147,9 @@ watchEffect(() => {
             <ListboxItem
               :key="option.family"
               :value="option.family"
-              class="w-full relative flex cursor-default select-none items-center rounded-sm px-4 py-1.5 text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
+              class="w-full relative flex h-10 items-center gap-2 px-4 cursor-default select-none rounded-sm text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
             >
-              <FontFamilyPreview :font="option" />
+              <FontFamilyPreview :font="option" preview />
             </ListboxItem>
           </ListboxVirtualizer>
         </ListboxContent>
@@ -181,6 +171,6 @@ watchEffect(() => {
 
 .ListboxContent {
   /* don't let the listbox take up the entire screen */
-  max-height: min(480px, var(--radix-popover-content-available-height));
+  max-height: min(420px, calc(var(--radix-popover-content-available-height) - 90px));
 }
 </style>

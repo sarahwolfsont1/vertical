@@ -1,3 +1,4 @@
+import catalog from './api/google-fonts.json' with { type: 'json' }
 import fastify from 'fastify'
 import fastifyVite from '@fastify/vite'
 import fastifyCompress from '@fastify/compress'
@@ -12,24 +13,25 @@ async function loadLocalFonts() {
 }
 
 async function loadGoogleFonts() {
-  try {
-    const apikey   = process.env.GOOGLE_API_KEY
-    const response = await fetch(
-      `https://www.googleapis.com/webfonts/v1/webfonts?key=${apikey}`
-    );
-
-    const data  = await response.json();
-    const fonts = data.items.map((font) => ({
-      category: font.category,
-      family:   font.family,
-      menu:     font.menu
-    }))
-
-    return fonts
-  } catch (error) {
-    console.error("Failed to fetch google fonts...", error);
-    return [];
+  const key = process.env.GOOGLE_API_KEY
+  if (key) {
+    try {
+      const url = new URL('https://www.googleapis.com/webfonts/v1/webfonts')
+      url.searchParams.set('key', key)
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
+      if (!response.ok) throw new Error('Font catalog unavailable')
+      const { items } = await response.json()
+      if (items?.length) return items.map(({ family, category, menu }) => ({
+        family, category, menu: menu?.replace(/^http:/, 'https:')
+      }))
+    } catch {
+      console.warn('Google Fonts API unavailable. Using bundled catalog.')
+    }
   }
+
+  return Object.entries(catalog)
+    .flatMap(([category, families]) => families.map(family => ({ family, category })))
+    .sort((a, b) => a.family.localeCompare(b.family, 'en'))
 }
 
 const server = fastify({

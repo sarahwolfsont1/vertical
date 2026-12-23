@@ -53,10 +53,10 @@ pronounced `verti-cal`
 
 ```bash
 npm i
-# from google fonts api
-echo "GOOGLE_API_KEY=your_key" > .env
 npm run dev
 ```
+
+The server uses a bundled list of open-source families from [Google Fonts metadata](https://fonts.google.com/metadata/fonts). Optionally set `GOOGLE_API_KEY` in `.env` for a live catalog. Font files load from Google only after the user enables Google Fonts.
 
 ## Build
 
