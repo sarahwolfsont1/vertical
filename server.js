@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises'
 import catalog from './api/google-fonts.json' with { type: 'json' }
 import fastify from 'fastify'
 import fastifyVite from '@fastify/vite'
@@ -44,6 +45,23 @@ const server = fastify({
 
 server.decorate('googleFonts', await loadGoogleFonts())
 server.decorate('defaultFonts', await loadLocalFonts())
+
+if (process.argv.includes('--dev')) {
+  server.post('/__dev/wall-background', { bodyLimit: 256 }, async (request, reply) => {
+    if (request.headers.origin !== 'http://' + request.headers.host ||
+        !['parsec', 'localhost', '127.0.0.1'].includes(request.hostname.split(':')[0])) {
+      return reply.code(403).send()
+    }
+    const { vertical, zoom } = request.body ?? {}
+    if (!Number.isInteger(vertical) || Math.abs(vertical) > 25 ||
+        !Number.isInteger(zoom) || zoom < 100 || zoom > 200) {
+      return reply.code(400).send()
+    }
+    const file = new URL('./app/components/app/calendar/wall-background.json', import.meta.url)
+    await writeFile(file, JSON.stringify({ vertical, zoom }, null, 2) + '\n')
+    return reply.code(204).send()
+  })
+}
 
 server.register(fastifyCompress)
 

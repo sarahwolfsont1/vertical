@@ -1,5 +1,12 @@
 {
   "skills": {
+    "generating-product-photos": {
+      "commit": "2d6748afd2006c1bc203edb0ee80eedbb1abd025",
+      "computedHash": "8c5841cdb1fc0d150d39c355642a6bcae258198d5f9f6833da37f43fd9dba502",
+      "skillPath": "skills/supercmohq/generating-product-photos/SKILL.md",
+      "source": "aiskillstore/marketplace",
+      "sourceType": "github"
+    },
     "paper-design": {
       "commit": "d51e7ac9a34111cd2e63daed83c2198f91570050",
       "computedHash": "fa94fddaa299e731b8a11f97e580c3e04d9651e12db30f064f2b5e097d5ac6e5",

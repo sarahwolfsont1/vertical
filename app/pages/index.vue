@@ -10,11 +10,12 @@
   import { useGoogleFonts } from '@/lib/useGoogleFonts';
   import { useCalendarStore } from '@/stores/calendarStore';
   import { useCssVariables } from '@/stores/cssVariableStore';
+  import { useSettingsStore } from '@/stores/settingsStore';
 
   import Slider from '@/components/ui/slider/Slider.vue';
   import { AccordionRoot } from 'radix-vue';
   import { Button } from '@/components/ui/button';
-  import { House, Printer, CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import { Printer, CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
   import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -35,11 +36,11 @@
   import WallPreview from '@/components/app/calendar/WallPreview.vue';
   const view = ref('calendar');
   const views = [
-    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-    { id: 'wall', label: 'On the wall', icon: House },
+    { id: 'calendar', label: 'Calendar design' },
+    { id: 'wall', label: 'On the wall' },
   ];
   const sidebarWidth = ref(20);
-  const viewTransition = ref({});
+  const settings = useSettingsStore();
 
   useGoogleFonts();
   const calendarStore = useCalendarStore();
@@ -101,10 +102,14 @@
       class="h-[18in] w-[12in]"
     />
   </div>
-  <SidebarDials v-if="SidebarDials" @width="sidebarWidth = $event" @transition="viewTransition = $event" />
+  <SidebarDials
+    v-if="SidebarDials"
+    @width="sidebarWidth = $event"
+    @wall-preview="settings.wallPreview = $event"
+  />
   <SidebarProvider :class="cn($style.SidebarProvider, 'print:hidden')">
-    <SidebarInset :style="viewTransition" class="h-svh min-w-0 overflow-hidden">
-      <div role="group" aria-label="Calendar view" class="absolute left-1/2 top-4 z-10 grid grid-cols-2 -translate-x-1/2 rounded-full border bg-white p-1 shadow-lg">
+    <SidebarInset :style="settings.wallPreview.transition" class="h-svh min-w-0 overflow-hidden">
+      <div role="group" aria-label="Calendar view" class="absolute left-1/2 top-4 z-10 grid w-max grid-cols-2 -translate-x-1/2 rounded-full border bg-white p-1 shadow-lg">
         <span
           aria-hidden="true"
           class="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-zinc-900 motion-safe:transition-transform motion-safe:duration-[180ms] motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]"
@@ -115,15 +120,17 @@
           :key="option.id"
           type="button"
           :aria-pressed="view === option.id"
-          class="relative flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-muted-foreground focus-visible:ring-2 aria-pressed:text-white motion-safe:transition-colors motion-safe:duration-150"
+          class="relative flex h-8 items-center justify-center whitespace-nowrap rounded-full px-3 max-[350px]:px-1 text-xs font-medium text-muted-foreground focus-visible:ring-2 aria-pressed:text-white motion-safe:transition-colors motion-safe:duration-150"
           @click="view = option.id"
         >
-          <component :is="option.icon" class="size-3.5" aria-hidden="true" />
           {{ option.label }}
         </button>
       </div>
       <SidebarTrigger class="absolute right-2 top-4 z-10 size-10 rounded-full border bg-white shadow-md min-[769px]:hidden" />
       <WallPreview
+        :paper="settings.wallPreview.paper"
+        :calendar-size="settings.wallPreview.calendarSize"
+        :background="settings.wallPreview.background"
         :class="[$style.Scene, view !== 'wall' && $style.WallHidden]"
         :inert="view !== 'wall'"
       />
