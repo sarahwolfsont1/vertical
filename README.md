@@ -77,3 +77,26 @@ UI components based on [shadcn/ui](https://ui.shadcn.com/) + [Radix Vue](https:/
 [MIT License](./LICENSE)
 
 Copyright Jonathan Raphaelson, 2025
+
+## Author a style preset
+
+Use **Design → Style presets** to choose a starting point. Adjust the calendar
+in the editor, then run this in the browser's developer console to get a preset
+entry (Chrome and Firefox DevTools):
+
+```js
+copy(JSON.stringify({
+  name: 'My new style',
+  variables: JSON.parse(localStorage.getItem('cssVariablesStore')).variables,
+}, null, 2))
+```
+
+Paste the entry into the `stylePresets` array in
+`app/components/app/calendar/stylePresets.js` with a unique name and a trailing
+comma. Reload to try it. Each preset replaces all CSS overrides. Omitted values
+come from `CalendarStyle.module.css`. Original uses those defaults.
+
+The browser remembers the current design. The picker shows Custom if the
+overrides differ from every preset. Choosing another preset replaces those edits.
+Events, dates, time format, multi-day display mode, and wall preview settings
+are separate from the preset.

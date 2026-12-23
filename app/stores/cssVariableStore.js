@@ -46,27 +46,24 @@ export const useCssVariables = defineStore('cssVariablesStore', () => {
     delete variables.value[key]
   }
 
+  function applyPreset(preset) {
+    variables.value = { ...preset.variables }
+  }
+
   function clearStore() {
     variables.value = {}
   }
 
-  watch([target, variables], ([target, variables], [, oldVars]) => {
-    if (target) {
-      const toRemove = new Set();
-      for (const key of Object.getOwnPropertyNames(oldVars)) {
-        if (variables[key] === undefined)
-          toRemove.add(key);
-      }
-
-      for (const key of toRemove) {
-        target.style.setProperty(key, null);
-      }
-
-      for (const key of Object.getOwnPropertyNames(variables)) {
-        target.style.setProperty(key, variables[key])
-      }
+  // Snapshot keys so removing overrides also restores the stylesheet defaults.
+  watch(() => ({ ...variables.value }), (next, previous) => {
+    const style = target.value.style
+    for (const key of Object.keys(previous)) {
+      if (!(key in next)) style.removeProperty(key)
     }
-  }, { deep: true })
+    for (const [key, value] of Object.entries(next)) {
+      if (previous[key] !== value) style.setProperty(key, value)
+    }
+  })
 
   return {
     variables,
@@ -75,6 +72,7 @@ export const useCssVariables = defineStore('cssVariablesStore', () => {
     setVariable,
     readVariable,
     clearVariable,
+    applyPreset,
     clearStore,
   }
 }, {

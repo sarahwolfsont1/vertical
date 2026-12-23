@@ -1,4 +1,4 @@
-:root {
+:root, .presetPreview {
     --calendar_page_color: #003377;
     --calendar_page_background-pattern: circles;
     --calendar_page_background-color-a: #eeeeff;

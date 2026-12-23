@@ -25,6 +25,7 @@
   import { BrandBadge } from '@/components/app';
   import { CalendarPage } from '@/components/app/calendar';
 
+  import StylePresets from '@/components/app/sidebar/StylePresets.vue';
   import { PagePatternOptions } from '@/components/app/calendar/styles';
   import { FontEditor } from '@/components/app/editor';
   import { BetaWarningSidebarGroup, ImportICSSidebarGroup, MonthSelectorSidebarGroup } from '@/components/app/sidebar';
@@ -227,6 +228,7 @@
             </div>
           </InspectorSection>
           <h2 class="border-t bg-muted px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Design</h2>
+          <StylePresets />
           <InspectorSection value="heading" title="Month &amp; year" :icon="Type">
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Month</legend>
