@@ -18,6 +18,7 @@
     disabled: { type: Boolean, default: false, required: false },
   });
 
+  const eventAlignment = bindVariable('--calendar_content_text-align');
   const cssPagePatternStyle = bindVariable('--calendar_page_background-pattern');
   const cssPagePatternClass = computed(() => {
     const key = `calendar-page-pattern-${cssPagePatternStyle.value}`;
@@ -41,7 +42,7 @@
     <h1 :class="CalendarStyle.month">
       {{ monthName(store.currentMonth) }}
     </h1>
-    <div :class="CalendarStyle.date_grid">
+    <div :class="CalendarStyle.date_grid" :data-alignment="eventAlignment">
       <div
         v-for="day in store.currentDays"
         :key="day.date.toISOString()"
@@ -60,7 +61,6 @@
             :event="event"
             :interactive="interactive"
           />
-          <span :class="CalendarStyle.col_content_separator" />
         </div>
         <LocalEventTrigger
           v-if="props.interactive"

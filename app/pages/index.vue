@@ -17,6 +17,7 @@
   import { Button } from '@/components/ui/button';
   import { Printer, CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
+  import EventTextChoice from '@/components/app/editor/EventTextChoice.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
   import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
   import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
@@ -44,9 +45,13 @@
 
   useGoogleFonts();
   const calendarStore = useCalendarStore();
+  const alignments = [
+    { value: 'left', text: 'Left' },
+    { value: 'right', text: 'Right' },
+  ];
   const timeFormats = [
-    { value: '12h-upper', label: 'Uppercase AM and PM', example: '3:30 PM' },
-    { value: '12h-lower', label: 'Lowercase am and pm', example: '3:30 pm' },
+    { value: '12h-upper', label: 'Uppercase AM and PM', text: '3:30 PM' },
+    { value: '12h-lower', label: 'Lowercase am and pm', text: '3:30 pm' },
   ];
   const cssVariablesStore = useCssVariables();
 
@@ -69,6 +74,8 @@
     window.removeEventListener('afterprint', afterPrint);
   });
 
+  const eventAlignment = bindVariable('--calendar_content_text-align');
+  const eventPadding = bindVariableFloat('--calendar_content_padding', 'pt');
   const cssPagePattern = bindVariable('--calendar_page_background-pattern');
   const cssPageColorA = bindVariable('--calendar_page_background-color-a');
   const cssPageColorB = bindVariable('--calendar_page_background-color-b');
@@ -162,28 +169,19 @@
             <ImportICSSidebarGroup />
           </InspectorSection>
           <InspectorSection value="events" title="Event text" :icon="List">
-            <fieldset class="mb-2 min-w-0">
-              <legend class="mb-2 text-xs font-medium">Time display</legend>
-              <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
-                <label
-                  v-for="option in timeFormats"
-                  :key="option.value"
-                  class="relative cursor-pointer"
-                >
-                  <input
-                    v-model="calendarStore.timeFormat"
-                    type="radio"
-                    name="event-time-format"
-                    :value="option.value"
-                    :aria-label="option.label"
-                    class="peer sr-only"
-                  />
-                  <span class="block rounded-md py-2 text-center text-xs font-medium tabular-nums text-muted-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
-                    {{ option.example }}
-                  </span>
-                </label>
-              </div>
-            </fieldset>
+            <EventTextChoice
+              v-model="eventAlignment"
+              label="Alignment"
+              name="event-alignment"
+              :options="alignments"
+            />
+            <Slider v-model="eventPadding" label="Extra padding" :min="0" :max="96" />
+            <EventTextChoice
+              v-model="calendarStore.timeFormat"
+              label="Time display"
+              name="event-time-format"
+              :options="timeFormats"
+            />
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Standard</legend>
               <FontEditor prefix="calendar_content" />

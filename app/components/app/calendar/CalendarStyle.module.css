@@ -57,6 +57,8 @@
     --calendar_day-of-week_font-style: normal;
     --calendar_day-of-week_color: #666666;
 
+    --calendar_content_text-align: left;
+    --calendar_content_padding: 0pt;
     --calendar_content_font-family: sans-serif;
     --calendar_content_font-size: 14pt;
     --calendar_content_font-weight: normal;
@@ -281,8 +283,10 @@ h2.year {
     flex: 1;
     width: 100%;
 
-    display: flex;
-    flex-direction: column;
+    /* Share the widest date and weekday across every row, including after font changes. */
+    display: grid;
+    grid-template-columns: max-content max-content minmax(0, 1fr) auto;
+    grid-auto-rows: minmax(0, 1fr);
 
     margin-top: 1em;
 
@@ -293,11 +297,10 @@ h2.year {
 }
 
 .date_row {
-    flex: 1;
     position: relative;
-
-    display: flex;
-    flex-direction: row;
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
     align-items: center;
 
 
@@ -344,7 +347,8 @@ h2.year {
 }
 
 .date_row>.col_date {
-    flex: 0 0 2em;
+    grid-column: 1;
+    min-width: 2em;
     display: var(--calendar_day-of-month_display);
 
     color: var(--calendar_day-of-month_color);
@@ -357,7 +361,8 @@ h2.year {
 }
 
 .date_row>.col_weekday {
-    flex: 0 0 6em;
+    grid-column: 2;
+    padding-right: 0.75em;
     display: var(--calendar_day-of-week_display);
     margin-left: 1em;
 
@@ -372,13 +377,14 @@ h2.year {
 
 .date_row>.col_content {
     min-width: 0;
-    flex: 1 1 100%;
+    grid-column: 3;
 
     display: flex;
     flex-direction: row;
-    justify-content: end;
+    justify-content: flex-start;
 
-    text-align: right;
+    text-align: var(--calendar_content_text-align);
+    padding-left: var(--calendar_content_padding);
     padding-right: 1em;
 
     color: var(--calendar_content_color);
@@ -388,10 +394,10 @@ h2.year {
     font-style: var(--calendar_content_font-style);
 }
 
-.date_row>.col_content>.col_content_separator {
-    flex: 1 1 0;
-    order: -1;
-    display: inline-block;
+.date_grid[data-alignment="right"] .col_content {
+    justify-content: flex-end;
+    padding-left: 0;
+    padding-right: calc(1em + var(--calendar_content_padding));
 }
 
 .date_row>.col_content>.col_content_event {
