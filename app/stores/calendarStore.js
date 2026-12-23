@@ -1,7 +1,9 @@
-import { ref, computed, toRaw } from 'vue';
+import { ref, computed, shallowReactive, toRaw } from 'vue';
 import { defineStore } from 'pinia';
 import { partition, some } from 'lodash-es';
 import ICAL from 'ical.js';
+import { sha256 } from 'ohash'
+import { eventDetails, mergeImport, recordId, records, sourceId } from './calendarImport.js'
 import { JSBT } from '@cheprasov/jsbt/src/JSBT';
 
 let internalUid = new Date().valueOf()
@@ -44,7 +46,7 @@ async function makeCalendarFromICS(file) {
 
   const mapped = vevents.map(v => {
     const event = new ICAL.Event(v)
-    event.uid = event.uid || makeInternalUid("ical-event")
+    if (!event.uid) event.uid = "generated-" + sha256(v.toString())
 
     try {
       // Validate before expanding recurrences. Keep the original exclusive end.
@@ -66,6 +68,8 @@ async function makeCalendarFromICS(file) {
     exceptions
   }
 }
+
+const eventNames = new Intl.Collator('en', { sensitivity: 'base', numeric: true })
 
 const startTimeFormat = new Intl.DateTimeFormat('en-US', {
   hour: 'numeric',
@@ -105,7 +109,7 @@ function* expandRecurrencesFor(event, calendar, month, year) {
 
   if (!event.isRecurring()) {
     if (eend >= mstart && estart <= mend) {
-      yield makeEventFromICS(event)
+      yield { ...makeEventFromICS(event), recurrenceUid: event.recurrenceId?.toUnixTime() }
     }
 
     return;
@@ -168,7 +172,10 @@ export function lastEventDate(event) {
 }
 
 function eventKey(event) {
-  return event.key ?? JSON.stringify([event.calendarId, event.uid, event.startDate.getTime()])
+  if (event.key) return event.key
+  return event.type === 'ics'
+    ? JSON.stringify([event.uid, event.recurrenceUid ?? null])
+    : event.uid
 }
 
 export const useCalendarStore = defineStore('calendarStore', () => {
@@ -189,16 +196,21 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   const highlightedEvents = ref(new Set())
   const hiddenEvents = ref(new Set())
 
-  const expandedCache = new Map()
+  const expandedCache = shallowReactive(new Map())
   const expandedEvents = computed(() => {
     if (!expandedCache.has(currentCacheKey.value)) {
       const events = new Set()
+      // Expand each UID once, with its exceptions, even across sources.
+      const unique = new Map()
       for (const calendar of icsCalendars.value.values()) {
-        for (const icsEvent of [...calendar.events, ...calendar.exceptions]) {
-          const rawICSEvent = toRaw(icsEvent)
-          for (const recurrence of expandRecurrencesFor(rawICSEvent, calendar, currentMonth.value, currentYear.value)) {
-            events.add({ ...recurrence, calendarId: calendar.id })
-          }
+        for (const event of records(calendar)) {
+          unique.set(recordId(event), { event, calendarId: calendar.id })
+        }
+      }
+      const exceptions = [...unique.values()].filter(item => item.event.isRecurrenceException()).map(item => item.event)
+      for (const { event, calendarId } of unique.values()) {
+        for (const recurrence of expandRecurrencesFor(event, { exceptions }, currentMonth.value, currentYear.value)) {
+          events.add({ ...recurrence, calendarId })
         }
       }
 
@@ -216,7 +228,18 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     // Replace occurrences in place to preserve row order. Include edits moved
     // into this month even when the original occurrence is outside the cache.
     const imported = new Map()
-    for (const event of expandedEvents.value) imported.set(eventKey(event), event)
+    // Match before applying overrides so a renamed, moved or deleted event
+    // cannot reappear via a second feed under its original name.
+    const matches = new Map()
+    for (const event of expandedEvents.value) {
+      const details = eventDetails(event.summary, event.startDate, event.endDate, event.allDay)
+      const key = eventKey(event)
+      const existing = matches.get(details)
+      if (existing && !importedEdits.value.has(key)) continue
+      if (existing) imported.delete(existing)
+      matches.set(details, key)
+      imported.set(key, event)
+    }
     for (const [key, edit] of importedEdits.value) imported.set(key, edit)
     for (const event of [...localEvents.value.values(), ...imported.values()]) {
       if (event.deleted) continue
@@ -231,6 +254,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
       const displayEvent = event.startDate < mstart
         ? { ...event, name: event.summary + ', continued', continued: true, startTime: null }
         : formatEventTime(event, timeFormat.value)
+      const multiDay = dateInputValue(event.startDate) !== dateInputValue(end)
       const startDay = event.startDate < mstart ? 1 : event.startDate.getDate()
       const endDay = end > mend ? mend.getDate() : end.getDate()
 
@@ -244,6 +268,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
         result[day].push({
           ...label,
           key: eventKey(event),
+          multiDay,
           isContinuation: drawLine,
           isFirstLine: drawLine && day === startDay + 1,
           lineEnd: drawLine && day === endDay ? (end > mend ? 'arrow' : 'cap') : null,
@@ -260,32 +285,21 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     const days = [];
 
     const events = currentEvents.value;
-    let lanes = new Map();
     for (let day = 1; ; day++) {
       const date = new Date(currentYear.value, currentMonth.value, day);
       if (date >= last)
         break;
 
-      const [continuations, starts] = partition(events[day] || [], event => event.isContinuation)
-
-      // Keep each line in its column even when an adjacent event ends.
-      const active = new Set(continuations.map(event => event.key))
-      lanes = new Map([...lanes].filter(([key]) => active.has(key)))
-      const occupied = new Set(lanes.values())
-      for (const key of active) {
-        if (lanes.has(key)) continue
-        let lane = 1
-        while (occupied.has(lane)) lane++
-        lanes.set(key, lane)
-        occupied.add(lane)
-      }
+      const ordered = [...(events[day] || [])].sort((a, b) => {
+        if (a.multiDay !== b.multiDay) return a.multiDay ? -1 : 1
+        return a.multiDay ? eventNames.compare(a.summary, b.summary) : 0
+      })
+      const [continuations, starts] = partition(ordered, event => event.isContinuation)
       days.push({
         date,
         weekday: date.getDay(),
         events: starts,
-        continuations: continuations.map(event => ({
-          ...event, lane: lanes.get(event.key)
-        }))
+        continuations
       });
     }
 
@@ -379,14 +393,26 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     localEvents.value.delete(event.uid);
   }
 
-  async function importICSFile(file) {
-    const calendar = await makeCalendarFromICS(file)
-    if (icsCalendars.value.has(calendar.id)) {
-      calendar.id = makeInternalUid("calendar")
+  async function importICSFile(file, url) {
+    const incoming = await makeCalendarFromICS(file)
+    if (url) {
+      incoming.id = sourceId(url)
+      // Recognize a web import saved before feed identifiers were available.
+      const old = icsCalendars.value.get(file.name)
+      if (!icsCalendars.value.has(incoming.id) && old && old.name === incoming.name && !old.source) {
+        const ids = new Set(records(old).map(recordId))
+        if (records(incoming).some(event => ids.has(recordId(event)))) incoming.id = old.id
+      }
+      incoming.source = sourceId(url)
+      for (const cal of icsCalendars.value.values()) {
+        if (cal.source === incoming.source) incoming.id = cal.id
+      }
     }
-
-    expandedCache.clear();
+    const { calendar, stats } = mergeImport(icsCalendars.value, incoming)
+    expandedCache.clear()
+    icsCalendars.value.delete(calendar.id)
     icsCalendars.value.set(calendar.id, calendar)
+    return { ...calendar, stats }
   }
 
   async function previewICSFile(file) {
@@ -404,8 +430,15 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   async function removeICSFile(calendar) {
     expandedCache.clear();
     icsCalendars.value.delete(calendar.id);
+    const remaining = new Map()
+    for (const source of icsCalendars.value.values()) {
+      for (const event of records(source)) remaining.set(event.uid, source.id)
+    }
     for (const [key, edit] of importedEdits.value) {
-      if (edit.calendarId === calendar.id) importedEdits.value.delete(key)
+      if (edit.calendarId !== calendar.id) continue
+      const [uid] = JSON.parse(key)
+      if (remaining.has(uid)) edit.calendarId = remaining.get(uid)
+      else importedEdits.value.delete(key)
     }
   }
 
@@ -468,7 +501,21 @@ export const useCalendarStore = defineStore('calendarStore', () => {
           icsCalendars.set(k, { ...v, events, exceptions })
         })
 
-        return { ...res, icsCalendars }
+        // Older edits used [calendar, uid, start time]. A stable UID survives
+        // schedule updates and imports of the same event from another source.
+        const importedEdits = new Map()
+        for (const [key, edit] of res.importedEdits ?? []) {
+          const parts = JSON.parse(key)
+          let stable = key
+          if (parts.length === 3) {
+            const [source, uid, start] = parts
+            const master = icsCalendars.get(source)?.events.find(event => event.uid === uid)
+            const recurrence = edit.recurrenceUid ?? (master?.isRecurring() ? start / 1000 : null)
+            stable = JSON.stringify([uid, recurrence])
+          }
+          importedEdits.set(stable, { ...edit, key: stable })
+        }
+        return { ...res, icsCalendars, importedEdits }
       },
       serialize: data => {
         return JSBT.encode(toRaw(data))

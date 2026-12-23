@@ -19,6 +19,7 @@ defineProps({
         CalendarStyle.col_content_event,
         event.highlighted && CalendarStyle.col_content_highlighted,
       ]"
+      :data-range-start="event.multiDay ? event.key : undefined"
       :title="event.name"
     >
       <span class="relative top-0.5 flex min-w-0">

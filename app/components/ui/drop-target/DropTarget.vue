@@ -34,6 +34,7 @@ const handleClick = () => {
 const handleFileChange = async (event) => {
   if (event.target.files) {
     await processFiles(Array.from(event.target.files))
+    event.target.value = ""
   }
 }
 

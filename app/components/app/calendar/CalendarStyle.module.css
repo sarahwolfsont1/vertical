@@ -395,7 +395,7 @@ h2.year {
 }
 
 .date_grid[data-alignment="right"] .col_content {
-    justify-content: flex-end;
+    flex-direction: row-reverse;
     padding-left: 0;
     padding-right: calc(1em + var(--calendar_content_padding));
 }
@@ -408,7 +408,6 @@ h2.year {
 }
 
 .date_row>.col_content>.col_content_highlighted {
-    order: -1;
     font-family: var(--calendar_content-highlight_font-family);
     font-weight: var(--calendar_content-highlight_font-weight);
     font-size: var(--calendar_content-highlight_font-size);
@@ -420,7 +419,7 @@ h2.year {
     align-self: stretch;
     display: grid;
     --lane-width: 26px;
-    grid-auto-columns: var(--lane-width);
+    grid-template-columns: max-content;
     /* Match the label’s m-1 + px-2, then inset the first line center by 6px. */
     margin-inline-start: calc(0.75rem + 6px - var(--lane-width) / 2);
     flex: none;
@@ -428,13 +427,14 @@ h2.year {
 }
 
 .date_grid[data-alignment="right"] .continuations {
-    order: 1;
     direction: rtl;
 }
 
 .continuation {
     align-self: stretch;
-    grid-row: 1;
+    grid-area: 1 / 1;
+    justify-self: start;
+    width: var(--lane-width);
     display: flex;
     justify-content: center;
 }

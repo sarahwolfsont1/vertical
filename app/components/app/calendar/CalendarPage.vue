@@ -1,5 +1,5 @@
 <script setup>
-  import { computed } from 'vue';
+  import { computed, ref, watch } from 'vue';
   import { cn } from '@/lib/utils';
 
   import { useCalendarStore, monthName, weekdayName } from "@/stores/calendarStore"
@@ -27,6 +27,36 @@
     return CalendarStyle[key]
   });
 
+  const grid = ref(null)
+
+  // Read unscaled layout positions so zoom and the wall transform do not
+  // change the anchor. Process in date order: a line can precede a new label.
+  function alignLines() {
+    const offsets = new Map()
+    const right = eventAlignment.value === 'right'
+    for (const item of grid.value?.querySelectorAll('[data-range-start], [data-range-line]') ?? []) {
+      if (item.hasAttribute('data-range-line')) {
+        item.style.marginInlineStart = (offsets.get(item.dataset.rangeLine) ?? 0) + 'px'
+        continue
+      }
+      const column = item.parentElement
+      const style = getComputedStyle(column)
+      const distance = right
+        ? column.offsetLeft + column.offsetWidth - item.offsetLeft - item.offsetWidth - parseFloat(style.paddingRight)
+        : item.offsetLeft - column.offsetLeft - parseFloat(style.paddingLeft)
+      offsets.set(item.dataset.rangeStart, Math.max(0, distance - parseFloat(getComputedStyle(item).marginLeft)))
+    }
+  }
+
+  watch([grid, () => store.currentDays, eventAlignment], (_, __, onCleanup) => {
+    if (!grid.value) return
+    // Rebind when an import, edit, or month change replaces the labels.
+    const observer = new ResizeObserver(alignLines)
+    for (const label of grid.value.querySelectorAll('[data-range-start]')) observer.observe(label)
+    alignLines()
+    onCleanup(() => observer.disconnect())
+  }, { flush: 'post' })
+
   function isWeekend(date) {
     const day = date.getDay()
     return (day === 0 || day === 6)
@@ -44,7 +74,7 @@
     <h1 :class="CalendarStyle.month">
       {{ monthName(store.currentMonth) }}
     </h1>
-    <div :class="CalendarStyle.date_grid" :data-alignment="eventAlignment">
+    <div ref="grid" :class="CalendarStyle.date_grid" :data-alignment="eventAlignment">
       <div
         v-for="day in store.currentDays"
         :key="day.date.toISOString()"
@@ -68,7 +98,7 @@
                 :is="interactive ? 'button' : 'span'"
                 :type="interactive ? 'button' : undefined"
                 :class="[CalendarStyle.continuation, event.highlighted && CalendarStyle.col_content_highlighted]"
-                :style="{ gridColumn: event.lane }"
+                :data-range-line="event.key"
                 :title="event.name"
                 :role="interactive ? undefined : 'img'"
                 :aria-label="event.name + (event.lineEnd === 'cap' ? ' ends today' : event.lineEnd === 'arrow' ? ' continues next month' : ' continues')"

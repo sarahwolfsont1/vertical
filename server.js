@@ -1,3 +1,4 @@
+import { registerCalendarImport } from './api/calendar-import.js'
 import { writeFile } from 'node:fs/promises'
 import catalog from './api/google-fonts.json' with { type: 'json' }
 import fastify from 'fastify'
@@ -64,6 +65,7 @@ if (process.argv.includes('--dev')) {
 }
 
 server.register(fastifyCompress)
+registerCalendarImport(server)
 
 await server.register(fastifyVite, {
   root: import.meta.url,
