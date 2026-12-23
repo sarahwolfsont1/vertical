@@ -43,14 +43,17 @@ function handleHighlight() {
 <template>
   <div 
     :class="cn(
-      'group relative flex items-center px-2 m-1 rounded-md',
+      'group relative flex min-w-0 items-center px-2 m-1 rounded-md',
       props.interactive && 'hover:pr-[88px]',
       CalendarStyle.col_content_event,
       props.event.highlighted && CalendarStyle.col_content_highlighted,
       props.class,
     )"
   >
-    <span class="truncate relative inline-block top-0.5">{{ props.event.name }}</span>
+    <span class="relative top-0.5 flex min-w-0" :title="props.event.name">
+      <span class="truncate">{{ props.event.summary ?? props.event.name }}</span>
+      <span v-if="props.event.startTime" class="shrink-0 whitespace-nowrap">, {{ props.event.startTime }}</span>
+    </span>
     
     <!-- Controls for local events -->
     <div

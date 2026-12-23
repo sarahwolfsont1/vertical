@@ -72,12 +72,30 @@ async function makeCalendarFromICS(file) {
   }
 }
 
-function makeEventFromICS(event) {
+const startTimeFormat = new Intl.DateTimeFormat('en-US', {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: true,
+})
+
+function formatEventTime(event, format) {
+  if (event.type !== 'ics') return event
+  if (event.allDay) return { ...event, name: event.summary, startTime: null }
+
+  const time = startTimeFormat.format(event.startDate)
+  const startTime = format === '12h-lower' ? time.toLowerCase() : time
+  return { ...event, name: `${event.summary}, ${startTime}`, startTime }
+}
+
+function makeEventFromICS(event, occurrence = event) {
+  const startDate = occurrence.startDate.toJSDate()
+  const summary = event.summary || 'Untitled event'
   return {
-    uid: event.uid,       
-    name: event.summary,
-    startDate: event.startDate.toJSDate(),
-    endDate: event.endDate.toJSDate(),
+    uid: event.uid,
+    summary,
+    allDay: occurrence.startDate.isDate,
+    startDate,
+    endDate: occurrence.endDate.toJSDate(),
     type: 'ics'
   }
 }
@@ -85,7 +103,7 @@ function makeEventFromICS(event) {
 const recurrenceIterMax = 1000;
 function* expandRecurrencesFor(event, calendar, month, year) {
   const mstart = new Date(year, month, 1)
-  const mend   = new Date(year, month + 1, 0)
+  const mend   = new Date(year, month + 1, 1, 0, 0, 0, -1)
 
   const estart = event.startDate.toJSDate();
   const eend   = event.endDate.toJSDate();
@@ -128,11 +146,8 @@ function* expandRecurrencesFor(event, calendar, month, year) {
 
     // if the occurence overlaps, yield it
     if (oend >= mstart && ostart <= mend && ostart >= estart) {
-      const oevent = makeEventFromICS(event)
       yield {
-        ...oevent,
-        startDate: occurrence.startDate.toJSDate(),
-        endDate: occurrence.endDate.toJSDate(),
+        ...makeEventFromICS(event, occurrence),
         recurrenceUid: occurrence.recurrenceId.toUnixTime(),
         itercount,
       }
@@ -148,6 +163,7 @@ function* expandRecurrencesFor(event, calendar, month, year) {
 export const useCalendarStore = defineStore('calendarStore', () => {
   const today = new Date()
 
+  const timeFormat = ref('12h-upper')
   const currentMonth = ref(today.getMonth())
   const currentYear = ref(today.getFullYear())
   const currentCacheKey = computed(() => `${currentMonth.value}-${currentYear.value}`)
@@ -180,7 +196,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   const currentEvents = computed(() => {
     const result = {}
     const mstart = new Date(currentYear.value, currentMonth.value, 1)
-    const mend = new Date(currentYear.value, currentMonth.value + 1, 0)
+    const mend = new Date(currentYear.value, currentMonth.value + 1, 1, 0, 0, 0, -1)
 
     for (const event of [...localEvents.value.values(), ...expandedEvents.value.values()]) {
       if (event.endDate < mstart || event.startDate > mend)
@@ -189,13 +205,14 @@ export const useCalendarStore = defineStore('calendarStore', () => {
       if (hiddenEvents.value.has(event.uid) || hiddenEvents.value.has(instanceUid(event)))
         continue;
 
+      const displayEvent = formatEventTime(event, timeFormat.value)
       const startDay = event.startDate < mstart ? 1 : event.startDate.getDate()
       const endDay = event.endDate > mend ? mend.getDate() : event.endDate.getDate()
 
       for (let day = startDay; day <= endDay; day++) {
         result[day] = result[day] || []
         result[day].push({
-          ...event,
+          ...displayEvent,
           highlighted: highlightedEvents.value.has(event.uid)
         })
       }
@@ -302,6 +319,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   }
   
   return {
+    timeFormat,
     currentEvents,
 
     currentDays,
@@ -330,7 +348,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
 }, {
   persist: {
     debug: true,
-    pick: ["icsCalendars", "localEvents", "currentMonth", "currentYear", "hiddenEvents", "highlightedEvents"],
+    pick: ["timeFormat", "icsCalendars", "localEvents", "currentMonth", "currentYear", "hiddenEvents", "highlightedEvents"],
     serializer: {
       deserialize: input => {
         const res = JSBT.decode(input)

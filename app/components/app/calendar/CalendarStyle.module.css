@@ -371,6 +371,7 @@ h2.year {
 }
 
 .date_row>.col_content {
+    min-width: 0;
     flex: 1 1 100%;
 
     display: flex;
@@ -388,7 +389,7 @@ h2.year {
 }
 
 .date_row>.col_content>.col_content_separator {
-    flex: 1 1 100%;
+    flex: 1 1 0;
     order: -1;
     display: inline-block;
 }

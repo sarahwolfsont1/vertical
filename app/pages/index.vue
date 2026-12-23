@@ -44,6 +44,10 @@
 
   useGoogleFonts();
   const calendarStore = useCalendarStore();
+  const timeFormats = [
+    { value: '12h-upper', label: 'Uppercase AM and PM', example: '3:30 PM' },
+    { value: '12h-lower', label: 'Lowercase am and pm', example: '3:30 pm' },
+  ];
   const cssVariablesStore = useCssVariables();
 
   const { bindVariable, bindVariableFloat } = cssVariablesStore;
@@ -158,6 +162,28 @@
             <ImportICSSidebarGroup />
           </InspectorSection>
           <InspectorSection value="events" title="Event text" :icon="List">
+            <fieldset class="mb-2 min-w-0">
+              <legend class="mb-2 text-xs font-medium">Time display</legend>
+              <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+                <label
+                  v-for="option in timeFormats"
+                  :key="option.value"
+                  class="relative cursor-pointer"
+                >
+                  <input
+                    v-model="calendarStore.timeFormat"
+                    type="radio"
+                    name="event-time-format"
+                    :value="option.value"
+                    :aria-label="option.label"
+                    class="peer sr-only"
+                  />
+                  <span class="block rounded-md py-2 text-center text-xs font-medium tabular-nums text-muted-foreground peer-checked:bg-background peer-checked:text-foreground peer-checked:shadow-sm peer-focus-visible:ring-2 peer-focus-visible:ring-ring">
+                    {{ option.example }}
+                  </span>
+                </label>
+              </div>
+            </fieldset>
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Standard</legend>
               <FontEditor prefix="calendar_content" />
