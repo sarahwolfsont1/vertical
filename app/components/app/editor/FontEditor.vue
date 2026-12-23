@@ -6,6 +6,7 @@ import { useCssVariables } from '@/stores/cssVariableStore';
 import { Input } from '@/components/ui/input';
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field';
 import { Toggle } from '@/components/ui/toggle';
+import Slider from "@/components/ui/slider/Slider.vue";
 
 import FontFamilyPicker from './FontFamilyPicker.vue';
 
@@ -74,20 +75,22 @@ const previewStyle = computed(() => ({
       >
         <FontItalicIcon />
       </Toggle>
-      <div class="grow">
-&nbsp;
-      </div>
-      <NumberField v-model="fontSize">
-        <NumberFieldContent>
-          <NumberFieldDecrement />
-          <NumberFieldInput suffix="pt" />
-          <NumberFieldIncrement />
-        </NumberFieldContent>
-      </NumberField>
     </div>
+    <Slider v-model="fontSize" label="Font size" :min="1" :max="Math.max(96, fontSize)">
+      <template #value>
+        <NumberField
+          class="w-32"
+          :model-value="fontSize"
+          :min="1"
+          @update:model-value="value => { if (Number.isFinite(value)) fontSize = value }"
+        >
+          <NumberFieldContent>
+            <NumberFieldDecrement />
+            <NumberFieldInput aria-label="Font size in points" class="h-8 pr-3" suffix="pt" />
+            <NumberFieldIncrement />
+          </NumberFieldContent>
+        </NumberField>
+      </template>
+    </Slider>
   </div>
 </template>
-
-<style scoped>
-/* Add any additional styles here */
-</style>

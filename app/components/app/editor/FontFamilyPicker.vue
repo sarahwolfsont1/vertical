@@ -49,6 +49,19 @@ const filteredFonts = computed(() => {
       )
 });
 
+const recentFonts = computed(() => {
+  if (searchTerm.value || searchCategory.value !== null) return [];
+  return settings.recentFonts
+    .map(name => allowedFonts.value.find(font => font.family === name))
+    .filter(Boolean);
+});
+
+const fontOptions = computed(() => {
+  const recent = recentFonts.value;
+  if (!recent.length) return filteredFonts.value;
+  return [...recent, ...filteredFonts.value.filter(font => !recent.includes(font))];
+});
+
 const selectedFamily = defineModel({ type: String, default: null });
 const selectedFont   = computed(() => {
   if (selectedFamily.value == null)
@@ -65,6 +78,7 @@ const selectedFont   = computed(() => {
 
 function selectFont(family) {
   if (!family) return;
+  settings.rememberFont(family);
   selectedFamily.value = family;
   open.value = false;
 }
@@ -138,8 +152,8 @@ watch(() => settings.allowGoogle, () => {
         <FontGoogleConsent class="bg-muted" />
         <ListboxContent :class="cn($style.ListboxContent, 'overflow-y-auto overflow-x-hidden')">
           <ListboxVirtualizer
-            v-slot="{ option }"
-            :options="filteredFonts"
+            v-slot="{ option, virtualItem }"
+            :options="fontOptions"
             :estimate-size="40"
             :text-content="(opt) => opt.family"
             class="max-h-[480px]"
@@ -150,6 +164,10 @@ watch(() => settings.allowGoogle, () => {
               class="w-full relative flex h-10 items-center gap-2 px-4 cursor-default select-none rounded-sm text-sm outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50"
             >
               <FontFamilyPreview :font="option" preview />
+              <span
+                v-if="virtualItem.index < recentFonts.length"
+                class="shrink-0 rounded bg-muted px-1.5 py-0.5 text-xs font-medium text-muted-foreground"
+              >Recent</span>
             </ListboxItem>
           </ListboxVirtualizer>
         </ListboxContent>

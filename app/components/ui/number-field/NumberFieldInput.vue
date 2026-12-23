@@ -2,6 +2,7 @@
 import { cn } from '@/lib/utils';
 import { NumberFieldInput } from 'radix-vue';
 
+defineOptions({ inheritAttrs: false });
 const props = defineProps({
   class: { type: null, required: false },
   suffix: { type: String, required: false },
@@ -11,6 +12,7 @@ const props = defineProps({
 <template>
   <div class="transition-colors has-[:disabled]:opacity-50">
     <NumberFieldInput
+      v-bind="$attrs"
       data-slot="input"
       :class="
         cn(

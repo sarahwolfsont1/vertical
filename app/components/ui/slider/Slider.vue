@@ -12,9 +12,11 @@ defineEmits(['update:modelValue']);
 
 <template>
   <div class="space-y-1 py-1">
-    <div class="flex justify-between text-xs font-medium">
+    <div class="flex items-center justify-between text-xs font-medium">
       {{ label }}
-      <span class="text-muted-foreground tabular-nums">{{ modelValue }} pt</span>
+      <slot name="value">
+        <span class="text-muted-foreground tabular-nums">{{ modelValue }} pt</span>
+      </slot>
     </div>
     <SliderRoot
       class="relative flex h-5 w-full touch-none select-none items-center"
