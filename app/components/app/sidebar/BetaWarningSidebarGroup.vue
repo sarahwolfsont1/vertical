@@ -5,7 +5,7 @@
   import { useCalendarStore } from '@/stores/calendarStore';
   import { useCssVariables } from '@/stores/cssVariableStore';
 
-  import { BugIcon } from 'lucide-vue-next';
+  import { RotateCcw } from 'lucide-vue-next';
   import { Button } from '@/components/ui/button';
   import { SidebarGroup } from '@/components/ui/sidebar';
 
@@ -16,19 +16,20 @@
 </script>
 
 <template>
-  <SidebarGroup :class="cn('text-xs shadow-sm border-t transition-all', showDanger ? 'bg-warning_muted text-warning_muted-fg border-t-warning' : '')">
-    <div class="flex flex-row justify-between items-center">
-      <Button size="icon" variant="ghost" :class="cn('text-destructive', showDanger ? 'bg-destructive text-destructive-foreground' : '')" @click="showDanger = !showDanger">
-        <BugIcon size="12px" />
-      </Button>
-      <div class="flex flex-col space-y-2 items-end my-1">
-        <small>✌️ ❤️ &nbsp;🌮 from east boulder county</small>
-      </div>
-    </div>
-    <div v-if="showDanger" class="flex flex-row justify-end space-x-2 my-1 border-t border-t-warning pt-2">
-      <strong class="text-destructive self-center align-start mr-auto">debug:</strong>
-      <Button size="xs" variant="destructive" @click="cssVariablesStore.clearStore()">Reset Theme</Button>
-      <Button size="xs" variant="destructive" @click="calendarStore.resetStore(true)">Reset Calendar</Button>
+  <SidebarGroup :class="cn('text-xs bg-background border-t', showDanger ? 'bg-warning_muted text-warning_muted-fg border-t-warning' : '')">
+    <Button
+      size="sm"
+      variant="ghost"
+      class="h-8 justify-start gap-2 text-xs text-muted-foreground"
+      :aria-expanded="showDanger"
+      @click="showDanger = !showDanger"
+    >
+      <RotateCcw class="size-3.5" aria-hidden="true" />
+      Reset options
+    </Button>
+    <div v-if="showDanger" class="flex flex-row justify-center space-x-2 my-1 border-t border-t-warning pt-2">
+      <Button size="sm" variant="destructive" @click="cssVariablesStore.clearStore()">Reset Theme</Button>
+      <Button size="sm" variant="destructive" @click="calendarStore.resetStore(true)">Reset Calendar</Button>
     </div>
   </SidebarGroup>
 </template>

@@ -24,13 +24,13 @@ defineEmits(['update:modelValue']);
       :step="1"
       @update:model-value="$emit('update:modelValue', $event[0])"
     >
-      <SliderTrack class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-primary/20">
+      <SliderTrack class="relative h-1 w-full grow overflow-hidden rounded-full bg-muted-foreground/20">
         <SliderRange class="absolute h-full bg-primary" />
       </SliderTrack>
       <SliderThumb
         :aria-label="label"
         :aria-valuetext="modelValue + ' points'"
-        class="block h-4 w-4 rounded-full border border-primary bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        class="block h-3.5 w-3.5 rounded-full border-2 border-primary bg-background shadow transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       />
     </SliderRoot>
   </div>

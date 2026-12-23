@@ -12,11 +12,12 @@
 
   import Slider from '@/components/ui/slider/Slider.vue';
   import { AccordionRoot } from 'radix-vue';
-  import { CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import { Button } from '@/components/ui/button';
+  import { House, Printer, CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
   import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-  import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider } from '@/components/ui/sidebar';
+  import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar';
 
   import { BrandBadge } from '@/components/app';
   import { CalendarPage } from '@/components/app/calendar';
@@ -29,7 +30,15 @@
   const SidebarDials = import.meta.env.DEV
     ? defineAsyncComponent(() => import("@/components/app/sidebar/SidebarDials.vue"))
     : null;
+  import CalendarCanvas from '@/components/app/calendar/CalendarCanvas.vue';
+  import WallPreview from '@/components/app/calendar/WallPreview.vue';
+  const view = ref('calendar');
+  const views = [
+    { id: 'calendar', label: 'Calendar', icon: CalendarDays },
+    { id: 'wall', label: 'On the wall', icon: House },
+  ];
   const sidebarWidth = ref(20);
+  const viewTransition = ref({});
 
   const calendarStore = useCalendarStore();
   const cssVariablesStore = useCssVariables();
@@ -37,6 +46,7 @@
   const { bindVariable, bindVariableFloat } = cssVariablesStore;
 
   const isPrinting = ref(true);
+  function printCalendar() { window.print(); }
   function beforePrint() {
     isPrinting.value = true;
   }
@@ -89,24 +99,52 @@
       class="h-[18in] w-[12in]"
     />
   </div>
-  <SidebarDials v-if="SidebarDials" @width="sidebarWidth = $event" />
+  <SidebarDials v-if="SidebarDials" @width="sidebarWidth = $event" @transition="viewTransition = $event" />
   <SidebarProvider :class="cn($style.SidebarProvider, 'print:hidden')">
-    <SidebarInset :class="cn($style.SidebarInset)">
-      <CalendarPage
-        interactive
-        class="h=[18in] min-h-[18in] max-w-[12in] w-full mx-auto shadow-lg"
+    <SidebarInset :style="viewTransition" class="h-svh min-w-0 overflow-hidden">
+      <div role="group" aria-label="Calendar view" class="absolute left-1/2 top-4 z-10 grid grid-cols-2 -translate-x-1/2 rounded-full border bg-white p-1 shadow-lg">
+        <span
+          aria-hidden="true"
+          class="absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-full bg-zinc-900 motion-safe:transition-transform motion-safe:duration-[180ms] motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]"
+          :class="{ 'translate-x-full': view === 'wall' }"
+        />
+        <button
+          v-for="option in views"
+          :key="option.id"
+          type="button"
+          :aria-pressed="view === option.id"
+          class="relative flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-xs font-medium text-muted-foreground focus-visible:ring-2 aria-pressed:text-white motion-safe:transition-colors motion-safe:duration-150"
+          @click="view = option.id"
+        >
+          <component :is="option.icon" class="size-3.5" aria-hidden="true" />
+          {{ option.label }}
+        </button>
+      </div>
+      <SidebarTrigger class="absolute right-2 top-4 z-10 size-10 rounded-full border bg-white shadow-md min-[769px]:hidden" />
+      <WallPreview
+        :class="[$style.Scene, view !== 'wall' && $style.WallHidden]"
+        :inert="view !== 'wall'"
+      />
+      <CalendarCanvas
+        :class="[$style.Scene, view !== 'calendar' && $style.CalendarHidden]"
+        :inert="view !== 'calendar'"
       />
     </SidebarInset>
     <Sidebar
       side="right"
-      class="print:hidden"
+      :class="cn($style.Inspector, 'print:hidden')"
     >
-      <SidebarHeader class="flex flex-row-reverse items-start justify-between">
+      <SidebarHeader class="flex-row items-center justify-between border-b bg-background px-4 py-3">
         <BrandBadge />
+        <SidebarTrigger class="min-[769px]:hidden" />
+        <Button size="sm" class="h-8 gap-2 rounded-md px-3 text-xs" @click="printCalendar">
+          <Printer class="size-3.5" aria-hidden="true" />
+          Print
+        </Button>
       </SidebarHeader>
-      <SidebarContent class="gap-0">
+      <SidebarContent class="gap-0 bg-background">
         <MonthSelectorSidebarGroup />
-        <AccordionRoot type="multiple" :default-value="['background', 'padding']">
+        <AccordionRoot type="multiple" :default-value="['background']">
           <InspectorSection value="import" title="Import calendars" :icon="FileUp">
             <ImportICSSidebarGroup />
           </InspectorSection>
@@ -120,7 +158,7 @@
               <FontEditor prefix="calendar_content-highlight" />
             </fieldset>
           </InspectorSection>
-          <div aria-hidden="true" class="h-2 border-t border-sidebar-border bg-muted" />
+          <h2 class="border-t bg-muted px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Design</h2>
           <InspectorSection value="heading" title="Month &amp; year" :icon="Type">
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Month</legend>
@@ -135,7 +173,7 @@
             <div class="flex items-center justify-between text-xs font-medium">
               Pattern
               <Select v-model="cssPagePattern">
-                <SelectTrigger aria-label="Pattern" class="h-8 w-40 bg-background">
+                <SelectTrigger aria-label="Pattern" class="h-8 w-[55%] bg-background text-xs shadow-none">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -195,24 +233,39 @@
 </template>
 
 <style module>
+.Inspector {
+  --primary: 246 54% 49%;
+  --ring: 246 54% 49%;
+  --muted: 240 20% 97%;
+  --muted-foreground: 234 10% 39%;
+  --input: 234 15% 86%;
+  --border: 234 16% 90%;
+  --sidebar-border: var(--border);
+  --sidebar-foreground: 235 20% 16%;
+  font-family: system-ui, sans-serif;
+}
+
 .SidebarProvider {
   --sidebar-width: v-bind("sidebarWidth + 'rem'") !important;
 }
 
-.SidebarInset {
-    height: 100svh;
-    overflow: auto;
 
-    background: linear-gradient(45deg, rgba(0, 0, 0, 0.0980392) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.0980392) 75%, rgba(0, 0, 0, 0.0980392) 0), linear-gradient(45deg, rgba(0, 0, 0, 0.0980392) 25%, transparent 25%, transparent 75%, rgba(0, 0, 0, 0.0980392) 75%, rgba(0, 0, 0, 0.0980392) 0), white;
-    background-repeat: repeat, repeat;
-    background-position: 0px 0, 10px 10px;
-    transform-origin: 0 0 0;
-    background-origin: padding-box, padding-box;
-    background-clip: border-box, border-box;
-    background-size: 20px 20px, 20px 20px;
-    box-shadow: none;
-    text-shadow: none;
-    transition: none;
-    transform: scaleX(1) scaleY(1) scaleZ(1);
+.Scene {
+  position: absolute;
+  inset: 0;
+  transform-origin: center 46%;
+  transition-property: opacity, transform;
+  transition-duration: calc(var(--view-duration, 250ms) * 0.8), var(--view-duration, 250ms);
+  transition-timing-function: ease-out, var(--view-easing, cubic-bezier(0.23, 1, 0.32, 1));
+}
+.CalendarHidden, .WallHidden {
+  opacity: 0;
+  pointer-events: none;
+}
+.CalendarHidden { transform: scale(0.94); }
+.WallHidden { transform: scale(1.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  .Scene { transition: none; transform: none; }
 }
 </style>
