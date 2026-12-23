@@ -1,7 +1,10 @@
 <script setup>
 import { computed, defineProps } from 'vue';
-import { FontBoldIcon, FontItalicIcon } from '@radix-icons/vue';
+import { FontItalicIcon } from '@radix-icons/vue';
 
+import { useState } from '/:hooks.js';
+import { availableWeights, resolveWeight } from '@/lib/fontWeights';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useCssVariables } from '@/stores/cssVariableStore';
 import { Input } from '@/components/ui/input';
 import { NumberField, NumberFieldContent, NumberFieldDecrement, NumberFieldIncrement, NumberFieldInput } from '@/components/ui/number-field';
@@ -28,10 +31,14 @@ const fontSize   = bindVariable(
   (value) => parseFloat(value)
 );
 
+const { googleFonts } = useState();
+const weights = computed(() => availableWeights(
+  googleFonts?.find(font => font.family === fontFamily.value), fontStyle.value
+));
 const fontWeight = bindVariable(
   `--${props.prefix}_font-weight`,
-  (value) => value ? 'bold' : 'normal',
-  (value) => value === 'bold'
+  String,
+  value => String(resolveWeight(value, weights.value))
 );
 
 const fontStyle = bindVariable(
@@ -60,17 +67,18 @@ const previewStyle = computed(() => ({
         <Input
           v-model="fontColor"
           type="color"
-          class="h-8 w-10 shrink-0 cursor-pointer rounded-md bg-background p-1" aria-label="Font color"
+          class="h-8 w-8 shrink-0 cursor-pointer rounded-md bg-background p-1" aria-label="Font color"
         />
-        <Toggle
-          variant="outline"
-          size="sm"
-          v-model:pressed="fontWeight"
-          aria-label="Bold"
-          class="w-8 rounded-md bg-background data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-white"
-        >
-          <FontBoldIcon />
-        </Toggle>
+        <Select v-model="fontWeight">
+          <SelectTrigger aria-label="Font weight" class="h-8 w-[4.25rem] bg-background px-1.5 text-xs tabular-nums">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem v-for="weight in weights" :key="weight" :value="String(weight)">
+              {{ weight }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
         <Toggle
           variant="outline"
           size="sm"

@@ -31,6 +31,7 @@ const visible = defineModel({ type: Boolean, required: true });
       :inert="!visible"
       class="min-w-0 disabled:opacity-50"
     >
+      <slot />
       <FontEditor :prefix="prefix" />
     </fieldset>
   </div>

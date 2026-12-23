@@ -23,6 +23,7 @@
     --calendar_year_color: #666699;
     --calendar_year_text-align: right;
     --calendar_year_margin: 0;
+    --calendar_year_padding-bottom: 0pt;
 
     --calendar_month_font-family: sans-serif;
     --calendar_month_font-size: 32pt;
@@ -47,12 +48,15 @@
     --calendar_day-of-month_font-family: sans-serif;
     --calendar_day-of-month_font-size: 14pt;
     --calendar_day-of-month_font-weight: bold;
+    --calendar_day-of-month_font-variant-numeric: tabular-nums;
     --calendar_day-of-month_font-style: normal;
     --calendar_day-of-month_color: var(--calendar_page_color);
 
     --calendar-day-of-week_display: inline;
     --calendar_day-of-week_font-family: sans-serif;
+    --calendar_day-of-week_format: long;
     --calendar_day-of-week_font-size: 14pt;
+    --calendar_day-label-gap: 14pt;
     --calendar_day-of-week_font-weight: normal;
     --calendar_day-of-week_font-style: normal;
     --calendar_day-of-week_color: #666666;
@@ -277,6 +281,7 @@ h2.year {
     font-style: var(--calendar_year_font-style);
     text-align: var(--calendar_year_text-align);
     margin: var(--calendar_year_margin);
+    margin-bottom: var(--calendar_year_padding-bottom);
 }
 
 .date_grid {
@@ -346,7 +351,14 @@ h2.year {
     padding-bottom: 0.3em;
 }
 
-.date_row>.col_date {
+.day_labels {
+    display: grid;
+    grid-column: 1 / 3;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+}
+
+.day_labels>.col_date {
     grid-column: 1;
     min-width: 2em;
     display: var(--calendar_day-of-month_display);
@@ -355,16 +367,17 @@ h2.year {
     font-family: var(--calendar_day-of-month_font-family);
     font-size: var(--calendar_day-of-month_font-size);
     font-weight: var(--calendar_day-of-month_font-weight);
+    font-variant-numeric: var(--calendar_day-of-month_font-variant-numeric);
     font-style: var(--calendar_day-of-month_font-style);
 
     text-align: right;
 }
 
-.date_row>.col_weekday {
+.day_labels>.col_weekday {
     grid-column: 2;
     padding-right: 0.75em;
     display: var(--calendar_day-of-week_display);
-    margin-left: 1em;
+    margin-left: var(--calendar_day-label-gap);
 
     color: var(--calendar_day-of-week_color);
     font-family: var(--calendar_day-of-week_font-family);

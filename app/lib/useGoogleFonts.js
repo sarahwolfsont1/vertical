@@ -1,3 +1,4 @@
+import { familyQuery } from './fontWeights';
 import { onUnmounted, watchEffect } from 'vue';
 import { useState } from '/:hooks.js';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -18,7 +19,7 @@ export function useGoogleFonts() {
   const settings = useSettingsStore();
   const theme = useCssVariables();
   const { googleFonts } = useState();
-  const catalog = new Set(googleFonts?.map(font => font.family));
+  const catalog = new Map(googleFonts?.map(font => [font.family, font]));
   const links = new Map();
 
   watchEffect(() => {
@@ -35,7 +36,7 @@ export function useGoogleFonts() {
       }
     }
     for (const family of active) {
-      if (!links.has(family)) links.set(family, fontStylesheet(family));
+      if (!links.has(family)) links.set(family, fontStylesheet(familyQuery(catalog.get(family))));
     }
   });
   onUnmounted(() => links.forEach(link => link.remove()));

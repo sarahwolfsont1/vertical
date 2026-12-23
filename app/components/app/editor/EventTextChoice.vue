@@ -10,7 +10,7 @@ const model = defineModel({ type: String, required: true })
 <template>
   <fieldset class="min-w-0">
     <legend class="mb-2 text-xs font-medium">{{ label }}</legend>
-    <div class="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+    <div class="grid grid-flow-col auto-cols-fr gap-1 rounded-lg bg-muted p-1">
       <label
         v-for="option in options"
         :key="option.value"

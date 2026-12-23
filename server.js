@@ -1,3 +1,4 @@
+import variantsByFamily from './api/google-font-variants.json' with { type: 'json' }
 import { registerCalendarImport } from './api/calendar-import.js'
 import { writeFile } from 'node:fs/promises'
 import catalog from './api/google-fonts.json' with { type: 'json' }
@@ -23,8 +24,8 @@ async function loadGoogleFonts() {
       const response = await fetch(url, { signal: AbortSignal.timeout(5000) })
       if (!response.ok) throw new Error('Font catalog unavailable')
       const { items } = await response.json()
-      if (items?.length) return items.map(({ family, category, menu }) => ({
-        family, category, menu: menu?.replace(/^http:/, 'https:')
+      if (items?.length) return items.map(({ family, category, menu, variants }) => ({
+        family, category, variants, menu: menu?.replace(/^http:/, 'https:')
       }))
     } catch {
       console.warn('Google Fonts API unavailable. Using bundled catalog.')
@@ -32,7 +33,7 @@ async function loadGoogleFonts() {
   }
 
   return Object.entries(catalog)
-    .flatMap(([category, families]) => families.map(family => ({ family, category })))
+    .flatMap(([category, families]) => families.map(family => ({ family, category, variants: (variantsByFamily[family] ?? '400').split(' ') })))
     .sort((a, b) => a.family.localeCompare(b.family, 'en'))
 }
 

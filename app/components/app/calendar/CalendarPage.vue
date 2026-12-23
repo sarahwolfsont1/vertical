@@ -20,6 +20,7 @@
     disabled: { type: Boolean, default: false, required: false },
   });
 
+  const weekdayFormat = bindVariable('--calendar_day-of-week_format');
   const eventAlignment = bindVariable('--calendar_content_text-align');
   const cssPagePatternStyle = bindVariable('--calendar_page_background-pattern');
   const cssPagePatternClass = computed(() => {
@@ -80,11 +81,13 @@
         :key="day.date.toISOString()"
         :class="cn(CalendarStyle.date_row, isWeekend(day.date) && CalendarStyle.is_weekend)"
       >
-        <div :class="CalendarStyle.col_date">
-          {{ day.date.getDate() }}
-        </div>
-        <div :class="CalendarStyle.col_weekday">
-          {{ weekdayName(day.date.getDay()) }}
+        <div :class="CalendarStyle.day_labels">
+          <div :class="CalendarStyle.col_date">
+            {{ day.date.getDate() }}
+          </div>
+          <div :class="CalendarStyle.col_weekday">
+            {{ weekdayName(day.date.getDay(), weekdayFormat) }}
+          </div>
         </div>
         <div :class="CalendarStyle.col_content">
           <div v-if="day.continuations.length" :class="CalendarStyle.continuations">

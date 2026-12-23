@@ -15,7 +15,7 @@
   import Slider from '@/components/ui/slider/Slider.vue';
   import { AccordionRoot } from 'radix-vue';
   import { Button } from '@/components/ui/button';
-  import { Printer, CalendarDays, FileUp, Grid2X2, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import { Printer, CalendarDays, FileUp, Grid2X2, Square, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
   import EventTextChoice from '@/components/app/editor/EventTextChoice.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
@@ -102,6 +102,25 @@
   const cssDaygridRowBackground = bindVariable('--calendar_row_background-color');
   const cssDaygridWeekendBackground = bindVariable('--calendar_row-weekend_background-color');
 
+  const tabularNumbers = bindVariable(
+    '--calendar_day-of-month_font-variant-numeric',
+    enabled => enabled ? 'tabular-nums' : 'normal',
+    value => value === 'tabular-nums'
+  );
+  const weekdayFormat = bindVariable('--calendar_day-of-week_format');
+  const weekdayFormats = [
+    { value: 'long', text: 'Monday' },
+    { value: 'short', text: 'Mon' },
+  ];
+  const monthAlignment = bindVariable('--calendar_month_text-align');
+  const yearAlignment = bindVariable('--calendar_year_text-align');
+  const headingAlignments = [
+    { value: 'left', text: 'Left' },
+    { value: 'center', text: 'Center' },
+    { value: 'right', text: 'Right' },
+  ];
+  const yearMonthGap = bindVariableFloat('--calendar_year_padding-bottom', 'pt');
+  const dayLabelGap = bindVariableFloat('--calendar_day-label-gap', 'pt');
   const cssDayMonthVisible = bindVariable(
     '--calendar_day-of-month_display',
     (value) => value ? 'inline' : 'none',
@@ -230,12 +249,15 @@
           <h2 class="border-t bg-muted px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Design</h2>
           <StylePresets />
           <InspectorSection value="heading" title="Month &amp; year" :icon="Type">
+            <Slider v-model="yearMonthGap" label="Space between year and month" :min="-24" :max="48" />
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Month</legend>
+              <EventTextChoice v-model="monthAlignment" class="mb-2" label="Alignment" name="month-alignment" :options="headingAlignments" />
               <FontEditor prefix="calendar_month" />
             </fieldset>
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Year</legend>
+              <EventTextChoice v-model="yearAlignment" class="mb-2" label="Alignment" name="year-alignment" :options="headingAlignments" />
               <FontEditor prefix="calendar_year" />
             </fieldset>
           </InspectorSection>
@@ -275,23 +297,45 @@
           <InspectorSection value="grid" title="Day grid" :icon="Grid2X2">
             <ColorField v-model="cssDaygridRowBackground" label="Weekdays" />
             <ColorField v-model="cssDaygridWeekendBackground" label="Weekends" />
-            <ColorField v-model="cssDaygridBorderColor" label="Border" />
+          </InspectorSection>
+          <InspectorSection value="border" title="Border" :icon="Square">
+            <ColorField v-model="cssDaygridBorderColor" label="Color" />
             <div class="grid grid-cols-2 gap-5">
               <Slider v-model="cssDaygridBorderWidth" label="Width" :min="0" :max="25" />
               <Slider v-model="cssDaygridBorderRadius" label="Radius" :min="0" :max="25" />
             </div>
           </InspectorSection>
           <InspectorSection value="days" title="Days of the week" :icon="CalendarDays">
+            <Slider
+              v-if="cssDayMonthVisible && cssDayWeekVisible"
+              v-model="dayLabelGap"
+              label="Space between number and weekday"
+              :min="0"
+              :max="48"
+            />
             <DayLabelEditor
               v-model="cssDayMonthVisible"
               title="Day numbers"
               prefix="calendar_day-of-month"
-            />
+            >
+              <label class="mb-2 flex cursor-pointer items-center gap-2 text-xs">
+                <input v-model="tabularNumbers" type="checkbox" class="size-4 accent-primary" />
+                Tabular numbers
+              </label>
+            </DayLabelEditor>
             <DayLabelEditor
               v-model="cssDayWeekVisible"
               title="Weekday names"
               prefix="calendar_day-of-week"
-            />
+            >
+              <EventTextChoice
+                v-model="weekdayFormat"
+                class="mb-2"
+                label="Name format"
+                name="weekday-format"
+                :options="weekdayFormats"
+              />
+            </DayLabelEditor>
           </InspectorSection>
         </AccordionRoot>
       </SidebarContent>
