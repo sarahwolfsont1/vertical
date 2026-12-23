@@ -72,12 +72,20 @@ function remove() {
           Event name
           <input v-model="draft.name" required class="field" />
         </label>
-        <label class="flex cursor-pointer items-center gap-2">
-          <input v-model="draft.important" type="checkbox" class="size-4 accent-primary" />
-          Important
-          <Star class="size-4" :class="{ 'fill-current': draft.important }" />
-          <span class="ml-auto text-xs text-muted-foreground">Highlighted style</span>
-        </label>
+        <fieldset>
+          <legend class="mb-1.5 text-xs font-medium">Event type</legend>
+          <div class="flex gap-4">
+            <label class="flex cursor-pointer items-center gap-2">
+              <input v-model="draft.important" type="radio" name="event-type" :value="false" class="size-4 accent-primary" />
+              Standard
+            </label>
+            <label class="flex cursor-pointer items-center gap-2">
+              <input v-model="draft.important" type="radio" name="event-type" :value="true" class="size-4 accent-primary" />
+              Important
+              <Star aria-hidden="true" class="size-4" :class="{ 'fill-current': draft.important }" />
+            </label>
+          </div>
+        </fieldset>
         <div class="grid gap-3">
           <label class="grid gap-1.5 text-xs font-medium">
             {{ draft.range ? 'Start date' : 'Date' }}

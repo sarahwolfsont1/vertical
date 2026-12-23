@@ -176,41 +176,55 @@
           <InspectorSection value="import" title="Import calendars" :icon="FileUp">
             <ImportICSSidebarGroup />
           </InspectorSection>
-          <InspectorSection value="events" title="Event text" :icon="List">
-            <EventTextChoice
-              v-model="eventAlignment"
-              label="Alignment"
-              name="event-alignment"
-              :options="alignments"
-            />
-            <Slider v-model="eventPadding" label="Extra padding" :min="0" :max="96" />
-            <EventTextChoice
-              v-model="calendarStore.timeFormat"
-              label="Time display"
-              name="event-time-format"
-              :options="timeFormats"
-            />
-            <EventTextChoice
-              v-model="calendarStore.multiDayDisplay"
-              label="Multi-day events"
-              name="multi-day-display"
-              :options="multiDayOptions"
-            />
-            <EventTextChoice
-              v-if="calendarStore.multiDayDisplay === 'line'"
-              v-model="calendarStore.lineTexture"
-              label="Arrow texture"
-              name="line-texture"
-              :options="lineTextures"
-            />
-            <fieldset class="min-w-0">
-              <legend class="mb-2 text-xs font-medium">Standard</legend>
-              <FontEditor prefix="calendar_content" />
-            </fieldset>
-            <fieldset class="min-w-0">
-              <legend class="mb-2 text-xs font-medium">Highlighted</legend>
-              <FontEditor prefix="calendar_content-highlight" />
-            </fieldset>
+          <InspectorSection value="events" title="Event display" :icon="List">
+            <div class="min-w-0">
+              <fieldset class="grid min-w-0 gap-3">
+                <legend class="mb-3 text-sm font-semibold">Layout &amp; time</legend>
+                <EventTextChoice
+                  v-model="eventAlignment"
+                  label="Alignment"
+                  name="event-alignment"
+                  :options="alignments"
+                />
+                <Slider v-model="eventPadding" label="Extra padding" :min="0" :max="96" />
+                <EventTextChoice
+                  v-model="calendarStore.timeFormat"
+                  label="Time display"
+                  name="event-time-format"
+                  :options="timeFormats"
+                />
+              </fieldset>
+            </div>
+            <div class="mt-1.5 border-t border-sidebar-border pt-4">
+              <fieldset class="grid min-w-0 gap-3">
+                <legend class="mb-3 text-sm font-semibold">Multi-day events</legend>
+                <EventTextChoice
+                  v-model="calendarStore.multiDayDisplay"
+                  label="Display style"
+                  name="multi-day-display"
+                  :options="multiDayOptions"
+                />
+                <EventTextChoice
+                  v-if="calendarStore.multiDayDisplay === 'line'"
+                  v-model="calendarStore.lineTexture"
+                  label="Arrow texture"
+                  name="line-texture"
+                  :options="lineTextures"
+                />
+              </fieldset>
+            </div>
+            <div class="mt-1.5 border-t border-sidebar-border pt-4">
+              <fieldset class="grid min-w-0 gap-3">
+                <legend class="mb-3 text-sm font-semibold">Standard events</legend>
+                <FontEditor prefix="calendar_content" />
+              </fieldset>
+            </div>
+            <div class="mt-1.5 border-t border-sidebar-border pt-4">
+              <fieldset class="grid min-w-0 gap-3">
+                <legend class="mb-3 text-sm font-semibold">Important events</legend>
+                <FontEditor prefix="calendar_content-highlight" />
+              </fieldset>
+            </div>
           </InspectorSection>
           <h2 class="border-t bg-muted px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Design</h2>
           <InspectorSection value="heading" title="Month &amp; year" :icon="Type">

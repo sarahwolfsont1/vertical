@@ -99,6 +99,7 @@ watch(() => settings.allowGoogle, () => {
     <PopoverTrigger as-child>
       <Button 
         variant="outline"
+        size="sm"
         :aria-expanded="open" 
         role="combobox" 
         class="font-inherit weight-inherit style-inherit min-w-0 grow justify-between"

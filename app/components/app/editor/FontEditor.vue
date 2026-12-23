@@ -55,42 +55,48 @@ const previewStyle = computed(() => ({
         :style="previewStyle"
       />
     </div>
-    <div class="flex items-center gap-2">
-      <Input
-        v-model="fontColor"
-        type="color"
-        class="w-12 shrink-0 cursor-pointer rounded-md bg-background p-1" aria-label="Font color"
-      />
-      <Toggle
-        v-model:pressed="fontWeight"
-        aria-label="Bold"
-        class="w-8 p-1"
-      >
-        <FontBoldIcon />
-      </Toggle>
-      <Toggle
-        v-model:pressed="fontStyle"
-        aria-label="Italic"
-        class="w-8 p-1"
-      >
-        <FontItalicIcon />
-      </Toggle>
-    </div>
-    <Slider v-model="fontSize" label="Font size" :min="1" :max="Math.max(96, fontSize)">
-      <template #value>
-        <NumberField
-          class="w-32"
-          :model-value="fontSize"
-          :min="1"
-          @update:model-value="value => { if (Number.isFinite(value)) fontSize = value }"
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div class="flex items-center gap-1">
+        <Input
+          v-model="fontColor"
+          type="color"
+          class="h-8 w-10 shrink-0 cursor-pointer rounded-md bg-background p-1" aria-label="Font color"
+        />
+        <Toggle
+          variant="outline"
+          size="sm"
+          v-model:pressed="fontWeight"
+          aria-label="Bold"
+          class="w-8 rounded-md bg-background data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-white"
         >
-          <NumberFieldContent>
-            <NumberFieldDecrement />
-            <NumberFieldInput aria-label="Font size in points" class="h-8 pr-3" suffix="pt" />
-            <NumberFieldIncrement />
-          </NumberFieldContent>
-        </NumberField>
-      </template>
-    </Slider>
+          <FontBoldIcon />
+        </Toggle>
+        <Toggle
+          variant="outline"
+          size="sm"
+          v-model:pressed="fontStyle"
+          aria-label="Italic"
+          class="w-8 rounded-md bg-background data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:text-white"
+        >
+          <FontItalicIcon />
+        </Toggle>
+      </div>
+      <Slider compact v-model="fontSize" label="Font size" :min="1" :max="Math.max(96, fontSize)">
+        <template #value>
+          <NumberField
+            class="w-full"
+            :model-value="fontSize"
+            :min="1"
+            @update:model-value="value => { if (Number.isFinite(value)) fontSize = value }"
+          >
+            <NumberFieldContent>
+              <NumberFieldDecrement class="p-2" />
+              <NumberFieldInput aria-label="Font size in points" class="h-8 pr-3" suffix="pt" />
+              <NumberFieldIncrement class="p-2" />
+            </NumberFieldContent>
+          </NumberField>
+        </template>
+      </Slider>
+    </div>
   </div>
 </template>

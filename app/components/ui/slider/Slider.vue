@@ -2,6 +2,7 @@
 import { SliderRoot, SliderTrack, SliderRange, SliderThumb } from 'radix-vue';
 
 defineProps({
+  compact: Boolean,
   label: { type: String, required: true },
   modelValue: { type: Number, required: true },
   min: { type: Number, default: 0 },
@@ -11,9 +12,9 @@ defineEmits(['update:modelValue']);
 </script>
 
 <template>
-  <div class="space-y-1 py-1">
+  <div :class="compact ? 'w-32' : 'space-y-1 py-1'">
     <div class="flex items-center justify-between text-xs font-medium">
-      {{ label }}
+      <span :class="{ 'sr-only': compact }">{{ label }}</span>
       <slot name="value">
         <span class="text-muted-foreground tabular-nums">{{ modelValue }} pt</span>
       </slot>

@@ -26,7 +26,8 @@ watchEffect((cleanup) => {
 <template>
   <div class="flex w-full min-w-0 items-center justify-between gap-2">
     <span
-      class="truncate text-xl"
+      class="truncate"
+      :class="preview ? 'text-xl' : 'text-sm'"
       :style="{ ...props.style, fontFamily: preview && font.menu ? 'Preview ' + font.family : font.family }"
     >
       {{ font.family }}
