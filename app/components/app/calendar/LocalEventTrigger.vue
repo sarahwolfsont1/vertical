@@ -1,30 +1,22 @@
 <script setup>
-import { Button } from '@/components/ui/button';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { PlusIcon } from '@radix-icons/vue';
-import LocalEventEditor from './LocalEventEditor.vue';
+import { Plus } from 'lucide-vue-next'
+import { Button } from '@/components/ui/button'
+import EventPopover from './EventPopover.vue'
 
-const props = defineProps({
-  date: {
-    type: Date,
-    required: true
-  }
-});
+defineProps({ date: { type: Date, required: true } })
 </script>
 
 <template>
-  <Popover>
-    <PopoverTrigger as-child>
-      <Button 
-        variant="ghost" 
-        size="icon"
-        class="h-6 w-6 hover:bg-accent hover:text-accent-foreground"
-      >
-        <PlusIcon class="h-4 w-4" />
-      </Button>
-    </PopoverTrigger>
-    <PopoverContent class="w-80">
-      <LocalEventEditor :date="props.date" />
-    </PopoverContent>
-  </Popover>
+  <EventPopover :date="date" interactive>
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      class="inspector-theme mx-2 size-7 rounded-md border-input bg-background text-muted-foreground shadow-none hover:border-primary hover:bg-muted hover:text-primary focus-visible:ring-2 data-[state=open]:border-primary data-[state=open]:bg-primary data-[state=open]:text-primary-foreground"
+      :aria-label="'Add event for ' + date.toLocaleDateString(undefined, { dateStyle: 'long' })"
+      title="Add event"
+    >
+      <Plus aria-hidden="true" />
+    </Button>
+  </EventPopover>
 </template>

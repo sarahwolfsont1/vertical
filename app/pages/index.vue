@@ -49,6 +49,14 @@
     { value: 'left', text: 'Left' },
     { value: 'right', text: 'Right' },
   ];
+  const multiDayOptions = [
+    { value: 'line', text: 'Draw line' },
+    { value: 'repeat', text: 'Repeat name' },
+  ];
+  const lineTextures = [
+    { value: 'clean', text: 'Clean' },
+    { value: 'sketchy', text: 'Sketchy' },
+  ];
   const timeFormats = [
     { value: '12h-upper', label: 'Uppercase AM and PM', text: '3:30 PM' },
     { value: '12h-lower', label: 'Lowercase am and pm', text: '3:30 pm' },
@@ -152,7 +160,7 @@
     </SidebarInset>
     <Sidebar
       side="right"
-      :class="cn($style.Inspector, 'print:hidden')"
+      class="inspector-theme print:hidden"
     >
       <SidebarHeader class="flex-row items-center justify-between border-b bg-background px-4 py-3">
         <BrandBadge />
@@ -181,6 +189,19 @@
               label="Time display"
               name="event-time-format"
               :options="timeFormats"
+            />
+            <EventTextChoice
+              v-model="calendarStore.multiDayDisplay"
+              label="Multi-day events"
+              name="multi-day-display"
+              :options="multiDayOptions"
+            />
+            <EventTextChoice
+              v-if="calendarStore.multiDayDisplay === 'line'"
+              v-model="calendarStore.lineTexture"
+              label="Arrow texture"
+              name="line-texture"
+              :options="lineTextures"
             />
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Standard</legend>
@@ -266,18 +287,6 @@
 </template>
 
 <style module>
-.Inspector {
-  --primary: 246 54% 49%;
-  --ring: 246 54% 49%;
-  --muted: 240 20% 97%;
-  --muted-foreground: 234 10% 39%;
-  --input: 234 15% 86%;
-  --border: 234 16% 90%;
-  --sidebar-border: var(--border);
-  --sidebar-foreground: 235 20% 16%;
-  font-family: system-ui, sans-serif;
-}
-
 .SidebarProvider {
   --sidebar-width: v-bind("sidebarWidth + 'rem'") !important;
 }

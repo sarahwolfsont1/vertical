@@ -47,14 +47,9 @@ async function makeCalendarFromICS(file) {
     event.uid = event.uid || makeInternalUid("ical-event")
 
     try {
-      // some times these dat's can't parse; we ignore them
-      let startDate = event.startDate.toJSDate()
-      let endDate = event.endDate.toJSDate()
-
-      // adjust end date, ical does all day events as midnight the next day
-      if (event.endDate.isDate && endDate > startDate) {
-        event.endDate = ICAL.Time.fromJSDate(new Date(endDate.getTime() - 1))
-      }
+      // Validate before expanding recurrences. Keep the original exclusive end.
+      event.startDate.toJSDate()
+      event.endDate.toJSDate()
 
       return event;
     }
@@ -160,16 +155,36 @@ function* expandRecurrencesFor(event, calendar, month, year) {
     console.warn("bailed out of occurrence iterator after", itercount, "iterations, event:", event, "next occurence:", next)
 }
 
+// Use local calendar dates, including across daylight-saving changes.
+export function dateInputValue(date) {
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map(part => String(part).padStart(2, '0')).join('-')
+}
+
+export function lastEventDate(event) {
+  return event.endDate > event.startDate
+    ? new Date(event.endDate.getTime() - 1)
+    : event.startDate
+}
+
+function eventKey(event) {
+  return event.key ?? JSON.stringify([event.calendarId, event.uid, event.startDate.getTime()])
+}
+
 export const useCalendarStore = defineStore('calendarStore', () => {
   const today = new Date()
 
   const timeFormat = ref('12h-upper')
+  const multiDayDisplay = ref('line')
+  const lineTexture = ref('clean')
   const currentMonth = ref(today.getMonth())
   const currentYear = ref(today.getFullYear())
   const currentCacheKey = computed(() => `${currentMonth.value}-${currentYear.value}`)
 
   const localEvents = ref(new Map())
   const icsCalendars = ref(new Map())
+  // Imported edits keep the original occurrence key even when moved to another month.
+  const importedEdits = ref(new Map())
 
   const highlightedEvents = ref(new Set())
   const hiddenEvents = ref(new Set())
@@ -198,22 +213,41 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     const mstart = new Date(currentYear.value, currentMonth.value, 1)
     const mend = new Date(currentYear.value, currentMonth.value + 1, 1, 0, 0, 0, -1)
 
-    for (const event of [...localEvents.value.values(), ...expandedEvents.value.values()]) {
-      if (event.endDate < mstart || event.startDate > mend)
+    // Replace occurrences in place to preserve row order. Include edits moved
+    // into this month even when the original occurrence is outside the cache.
+    const imported = new Map()
+    for (const event of expandedEvents.value) imported.set(eventKey(event), event)
+    for (const [key, edit] of importedEdits.value) imported.set(key, edit)
+    for (const event of [...localEvents.value.values(), ...imported.values()]) {
+      if (event.deleted) continue
+      // ICS end times are exclusive. Keep instantaneous events on their start day.
+      const end = lastEventDate(event)
+      if (end < mstart || event.startDate > mend)
         continue;
 
       if (hiddenEvents.value.has(event.uid) || hiddenEvents.value.has(instanceUid(event)))
         continue;
 
-      const displayEvent = formatEventTime(event, timeFormat.value)
+      const displayEvent = event.startDate < mstart
+        ? { ...event, name: event.summary + ', continued', continued: true, startTime: null }
+        : formatEventTime(event, timeFormat.value)
       const startDay = event.startDate < mstart ? 1 : event.startDate.getDate()
-      const endDay = event.endDate > mend ? mend.getDate() : event.endDate.getDate()
+      const endDay = end > mend ? mend.getDate() : end.getDate()
 
       for (let day = startDay; day <= endDay; day++) {
         result[day] = result[day] || []
+        const laterDay = day > startDay
+        const drawLine = laterDay && multiDayDisplay.value === 'line'
+        const label = laterDay && !drawLine
+          ? { ...event, name: event.summary, startTime: null }
+          : displayEvent
         result[day].push({
-          ...displayEvent,
-          highlighted: highlightedEvents.value.has(event.uid)
+          ...label,
+          key: eventKey(event),
+          isContinuation: drawLine,
+          isFirstLine: drawLine && day === startDay + 1,
+          lineEnd: drawLine && day === endDay ? (end > mend ? 'arrow' : 'cap') : null,
+          highlighted: event.important ?? highlightedEvents.value.has(event.uid)
         })
       }
     }
@@ -226,12 +260,33 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     const days = [];
 
     const events = currentEvents.value;
+    let lanes = new Map();
     for (let day = 1; ; day++) {
       const date = new Date(currentYear.value, currentMonth.value, day);
       if (date >= last)
         break;
 
-      days.push({ date, weekday: date.getDay(), events: events[day] || [] });
+      const [continuations, starts] = partition(events[day] || [], event => event.isContinuation)
+
+      // Keep each line in its column even when an adjacent event ends.
+      const active = new Set(continuations.map(event => event.key))
+      lanes = new Map([...lanes].filter(([key]) => active.has(key)))
+      const occupied = new Set(lanes.values())
+      for (const key of active) {
+        if (lanes.has(key)) continue
+        let lane = 1
+        while (occupied.has(lane)) lane++
+        lanes.set(key, lane)
+        occupied.add(lane)
+      }
+      days.push({
+        date,
+        weekday: date.getDay(),
+        events: starts,
+        continuations: continuations.map(event => ({
+          ...event, lane: lanes.get(event.key)
+        }))
+      });
     }
 
     return days;
@@ -245,11 +300,56 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     return event.uid;
   }
 
+  function saveEvent(event, { name, start, end, important }) {
+    const summary = name.trim()
+    if (!summary || !start || !end || end < start) return false
+    const startDate = new Date(start + 'T00:00:00')
+    const endDate = new Date(end + 'T00:00:00')
+    if (!Number.isFinite(+startDate) || !Number.isFinite(+endDate)) return false
+    if (!event) {
+      // The form includes the last day, while calendar ranges end at midnight after it.
+      endDate.setDate(endDate.getDate() + 1)
+      createLocalEvent({ name: summary, summary, important, startDate, endDate, allDay: true })
+      currentYear.value = startDate.getFullYear()
+      currentMonth.value = startDate.getMonth()
+      return true
+    }
+    const original = event.startDate
+    startDate.setHours(original.getHours(), original.getMinutes(), original.getSeconds(), original.getMilliseconds())
+    // Preserve the original end clock time when it fits the selected dates.
+    // An exclusive midnight end belongs to the previous calendar day.
+    const finish = event.endDate
+    endDate.setHours(finish.getHours(), finish.getMinutes(), finish.getSeconds(), finish.getMilliseconds())
+    const midnight = finish.getHours() === 0 && finish.getMinutes() === 0 && finish.getSeconds() === 0
+    if (event.allDay || midnight || endDate < startDate) {
+      endDate.setHours(24, 0, 0, 0)
+    }
+    const moved = start !== dateInputValue(original)
+    const changes = {
+      summary, name: summary, important,
+      startDate: moved ? startDate : original,
+      endDate: !moved && end === dateInputValue(lastEventDate(event)) ? finish : endDate,
+    }
+    if (event.type === 'local') {
+      localEvents.value.set(event.uid, { ...localEvents.value.get(event.uid), ...changes })
+    } else {
+      const { uid, calendarId, recurrenceUid, allDay, type } = event
+      const key = eventKey(event)
+      importedEdits.value.set(key, { key, uid, calendarId, recurrenceUid, allDay, type, ...changes })
+    }
+    if (moved) {
+      currentYear.value = startDate.getFullYear()
+      currentMonth.value = startDate.getMonth()
+    }
+    return true
+  }
+
   function removeEvent(event, all = false) {
     if (event.type == 'local')
       return removeLocalEvent(event)
 
-    hideEvent(event, true, all)
+    if (all) return hideEvent(event, true, true)
+    importedEdits.value.set(eventKey(event), { calendarId: event.calendarId, deleted: true })
   }
 
   function hideEvent(event, state, all = false) {
@@ -304,6 +404,9 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   async function removeICSFile(calendar) {
     expandedCache.clear();
     icsCalendars.value.delete(calendar.id);
+    for (const [key, edit] of importedEdits.value) {
+      if (edit.calendarId === calendar.id) importedEdits.value.delete(key)
+    }
   }
 
   function resetStore(hard = false) {
@@ -311,6 +414,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     highlightedEvents.value.clear()
 
     if (hard) {
+      importedEdits.value.clear()
       icsCalendars.value.clear();
       localEvents.value.clear();
 
@@ -320,6 +424,8 @@ export const useCalendarStore = defineStore('calendarStore', () => {
   
   return {
     timeFormat,
+    multiDayDisplay,
+    lineTexture,
     currentEvents,
 
     currentDays,
@@ -327,6 +433,8 @@ export const useCalendarStore = defineStore('calendarStore', () => {
     currentYear,
 
     icsCalendars,
+    importedEdits,
+    saveEvent,
     localEvents,
 
     createLocalEvent,
@@ -348,7 +456,7 @@ export const useCalendarStore = defineStore('calendarStore', () => {
 }, {
   persist: {
     debug: true,
-    pick: ["timeFormat", "icsCalendars", "localEvents", "currentMonth", "currentYear", "hiddenEvents", "highlightedEvents"],
+    pick: ["timeFormat", "multiDayDisplay", "lineTexture", "icsCalendars", "importedEdits", "localEvents", "currentMonth", "currentYear", "hiddenEvents", "highlightedEvents"],
     serializer: {
       deserialize: input => {
         const res = JSBT.decode(input)

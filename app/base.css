@@ -107,3 +107,15 @@
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
+
+.inspector-theme {
+  --primary: 246 54% 49%;
+  --ring: 246 54% 49%;
+  --muted: 240 20% 97%;
+  --muted-foreground: 234 10% 39%;
+  --input: 234 15% 86%;
+  --border: 234 16% 90%;
+  --sidebar-border: var(--border);
+  --sidebar-foreground: 235 20% 16%;
+  font-family: system-ui, sans-serif;
+}

@@ -401,7 +401,6 @@ h2.year {
 }
 
 .date_row>.col_content>.col_content_event {
-    color: var(--calendar_content_color);
     font-family: var(--calendar_content_font-family);
     font-weight: var(--calendar_content_font-weight);
     font-size: var(--calendar_content_font-size);
@@ -410,9 +409,94 @@ h2.year {
 
 .date_row>.col_content>.col_content_highlighted {
     order: -1;
-    color: var(--calendar_content-highlight_color);
     font-family: var(--calendar_content-highlight_font-family);
     font-weight: var(--calendar_content-highlight_font-weight);
     font-size: var(--calendar_content-highlight_font-size);
     font-style: var(--calendar_content-highlight_font-style);
+}
+
+/* Anchor continuation columns to the same edge as the event labels. */
+.continuations {
+    align-self: stretch;
+    display: grid;
+    --lane-width: 26px;
+    grid-auto-columns: var(--lane-width);
+    /* Match the label’s m-1 + px-2, then inset the first line center by 6px. */
+    margin-inline-start: calc(0.75rem + 6px - var(--lane-width) / 2);
+    flex: none;
+    order: -2;
+}
+
+.date_grid[data-alignment="right"] .continuations {
+    order: 1;
+    direction: rtl;
+}
+
+.continuation {
+    align-self: stretch;
+    grid-row: 1;
+    display: flex;
+    justify-content: center;
+}
+
+/* Labels and lines inherit the standard color from the event column. */
+.col_content .col_content_highlighted {
+    color: var(--calendar_content-highlight_color);
+}
+
+/* Measure from the row top. Each end marker attaches to its own stem. */
+.line {
+    --line-overlap: 6px;
+    opacity: 0.5;
+    position: absolute;
+    top: 0;
+    height: calc(100% + 1px);
+    width: 2px;
+    background: currentColor;
+    z-index: 1;
+}
+
+/* Extend upward independently so the endpoint stays fixed. */
+.line[data-first-line="true"]::before {
+    content: '';
+    position: absolute;
+    inset: calc(-1 * var(--line-overlap)) 0 100%;
+    background: currentColor;
+}
+
+.line[data-line-end]::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+}
+
+.line[data-line-end="cap"]::after {
+    bottom: 0;
+    width: 10px;
+    height: 2px;
+    transform: translateX(-50%);
+    background: currentColor;
+}
+
+.line[data-line-end="arrow"] {
+    height: calc(100% - 6px);
+}
+
+.line[data-line-end="arrow"]::after {
+    bottom: 1px;
+    width: 12px;
+    height: 12px;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: translateX(-50%) rotate(45deg);
+}
+
+.line.sketchy {
+    width: 20px;
+    background: none;
+}
+
+.line.sketchy::before,
+.line.sketchy::after {
+    content: none;
 }

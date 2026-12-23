@@ -6,6 +6,8 @@
   import { useCssVariables } from '@/stores/cssVariableStore';
 
   import LocalEventTrigger from './LocalEventTrigger.vue';
+  import SketchyLine from './SketchyLine.vue';
+  import EventPopover from './EventPopover.vue';
   import CalendarEvent from './CalendarEvent.vue';
   import CalendarStyle from './CalendarStyle.module.css';
 
@@ -55,9 +57,41 @@
           {{ weekdayName(day.date.getDay()) }}
         </div>
         <div :class="CalendarStyle.col_content">
+          <div v-if="day.continuations.length" :class="CalendarStyle.continuations">
+            <EventPopover
+              v-for="event in day.continuations"
+              :key="event.key"
+              :event="event"
+              :interactive="interactive"
+            >
+              <component
+                :is="interactive ? 'button' : 'span'"
+                :type="interactive ? 'button' : undefined"
+                :class="[CalendarStyle.continuation, event.highlighted && CalendarStyle.col_content_highlighted]"
+                :style="{ gridColumn: event.lane }"
+                :title="event.name"
+                :role="interactive ? undefined : 'img'"
+                :aria-label="event.name + (event.lineEnd === 'cap' ? ' ends today' : event.lineEnd === 'arrow' ? ' continues next month' : ' continues')"
+              >
+                <span
+                  :class="[CalendarStyle.line, store.lineTexture === 'sketchy' && CalendarStyle.sketchy]"
+                  :data-first-line="event.isFirstLine"
+                  :data-line-end="event.lineEnd"
+                  :style="{ height: event.lineEnd === 'cap' ? '50%' : undefined }"
+                >
+                  <SketchyLine
+                    v-if="store.lineTexture === 'sketchy'"
+                    :first="event.isFirstLine"
+                    :end="event.lineEnd"
+                    :flip="day.date.getDate() % 2 === 0"
+                  />
+                </span>
+              </component>
+            </EventPopover>
+          </div>
           <CalendarEvent
             v-for="event in day.events"
-            :key="event.id"
+            :key="event.key"
             :event="event"
             :interactive="interactive"
           />
