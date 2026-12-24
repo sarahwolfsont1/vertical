@@ -4,7 +4,7 @@
 #
 
 app = 'vertical'
-primary_region = 'den'
+primary_region = 'iad'
 
 [[vm]]
   cpus = 1
