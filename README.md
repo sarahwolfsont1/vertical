@@ -100,3 +100,21 @@ The browser remembers the current design. The picker shows Custom if the
 overrides differ from every preset. Choosing another preset replaces those edits.
 Events, dates, time format, multi-day display mode, and wall preview settings
 are separate from the preset.
+
+## Fly builds
+
+The Docker build uses `docker/fastify-vite.tar.gz` because source uploads can
+omit Git submodules. It contains the two local npm packages and their license.
+When updating the Fastify submodule, regenerate the snapshot from its pinned
+revision and commit both changes together.
+
+```sh
+git -C vendor/fastify-vite archive HEAD LICENSE packages/fastify-vite packages/fastify-vue | gzip -n > docker/fastify-vite.tar.gz
+```
+
+To verify the snapshot, compare these two commit IDs.
+
+```sh
+git rev-parse :vendor/fastify-vite
+gzip -dc docker/fastify-vite.tar.gz | { git get-tar-commit-id; cat >/dev/null; }
+```

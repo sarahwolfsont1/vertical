@@ -67,3 +67,7 @@ jspm_packages
 # dotenv environment variables file
 .env
 .DS_Store
+
+# Use the pinned Fastify snapshot even when a local submodule is present.
+vendor/fastify-vite/
+**/node_modules

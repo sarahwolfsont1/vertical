@@ -13,6 +13,8 @@ RUN apt-get update -qq && \
 
 # Install node modules
 COPY package-lock.json package.json ./
+# Fly source archives can omit Git submodules. npm links both local packages here.
+ADD docker/fastify-vite.tar.gz ./vendor/fastify-vite/
 RUN npm ci --include=dev
 
 COPY . .
