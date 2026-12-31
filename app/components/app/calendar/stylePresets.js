@@ -64,7 +64,7 @@ export const stylePresets = [
       '--calendar_day-of-week_font-weight': '200',
       '--calendar_day-label-gap': '10pt',
       '--calendar_month_font-weight': '700',
-      '--calendar_month_font-size': '81pt',
+      '--calendar_month_font-size': '56pt',
       '--calendar_month_color': '#000000',
       '--calendar_year_font-weight': '700',
       '--calendar_year_color': '#d90d0d',
