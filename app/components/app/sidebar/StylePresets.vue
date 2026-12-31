@@ -1,12 +1,38 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onUnmounted, watchEffect } from 'vue'
 import { Check } from 'lucide-vue-next'
+import { useState } from '/:hooks.js'
 import { useCssVariables } from '@/stores/cssVariableStore'
+import { useSettingsStore } from '@/stores/settingsStore'
+import { familyQuery } from '@/lib/fontWeights'
 import { matchingPreset, stylePresets } from '../calendar/stylePresets'
+import { thumbnailAccent, thumbnailNumeral as numeral } from '../calendar/presetThumbnail'
 import styles from '../calendar/CalendarStyle.module.css'
 
 const theme = useCssVariables()
+const settings = useSettingsStore()
 const selected = computed(() => matchingPreset(theme.variables))
+
+// Load only that glyph for each preset's Google font, so thumbnails show the
+// real typeface before the preset is chosen.
+const { googleFonts } = useState()
+const catalog = new Map(googleFonts?.map(font => [font.family, font]))
+const links = new Map()
+watchEffect(() => {
+  if (!settings.allowGoogle || typeof document === 'undefined') return
+  for (const preset of stylePresets) {
+    const font = catalog.get(preset.variables['--calendar_day-of-month_font-family'])
+    if (!font || links.has(font.family)) continue
+    const params = new URLSearchParams({ family: familyQuery(font), text: numeral, display: 'swap' })
+    const link = Object.assign(document.createElement('link'), {
+      rel: 'stylesheet',
+      href: 'https://fonts.googleapis.com/css2?' + params,
+    })
+    document.head.appendChild(link)
+    links.set(font.family, link)
+  }
+})
+onUnmounted(() => links.forEach(link => link.remove()))
 </script>
 
 <template>
@@ -27,11 +53,11 @@ const selected = computed(() => matchingPreset(theme.variables))
         <span
           aria-hidden="true"
           :class="[styles.presetPreview, styles['calendar-page-pattern-' + (preset.variables['--calendar_page_background-pattern'] ?? 'circles')]]"
-          :style="preset.variables"
-          class="sample mb-1.5 grid gap-0.5 rounded-sm p-1.5"
+          :style="{ ...preset.variables, '--thumbnail_accent': thumbnailAccent(preset.variables) }"
+          class="sample mb-1.5 block rounded-sm"
         >
-          <span>May</span>
-          <i v-for="row in 4" :key="row" />
+          <span class="ghost">{{ numeral }}</span>
+          <span class="ghost ghost_accent">{{ numeral }}</span>
         </span>
         <Check v-if="selected === preset" aria-hidden="true" class="absolute right-1 top-1 size-4 rounded-full bg-primary p-0.5 text-white" />
         {{ preset.name }}
@@ -41,18 +67,31 @@ const selected = computed(() => matchingPreset(theme.variables))
 </template>
 
 <style scoped>
+/* "Double ghost": see presetThumbnail.js and README, "Preset thumbnails".
+   Sizes use container units so the design scales with the tile. */
 .sample {
   --calendar_page_background-size: 16px !important;
-  color: var(--calendar_month_color);
-  font: var(--calendar_month_font-style) var(--calendar_month_font-weight) 16px/1.2 var(--calendar_month_font-family);
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  container-type: inline-size;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--calendar_page_color) 10%, transparent);
 }
-.sample i {
-  height: 6px;
-  background: var(--calendar_row_background-color);
-  border: 1px solid var(--calendar_daygrid_border-color);
-  border-radius: calc(var(--calendar_daygrid_border-radius) / 5);
+.ghost {
+  position: absolute;
+  left: -10cqw;
+  bottom: -46cqw;
+  font-family: var(--calendar_day-of-month_font-family);
+  font-weight: var(--calendar_day-of-month_font-weight);
+  font-style: var(--calendar_day-of-month_font-style);
+  font-size: 130cqw;
+  line-height: 1;
+  color: transparent;
+  -webkit-text-stroke: 0.9cqw var(--calendar_day-of-month_color);
 }
-.sample i:last-child {
-  background: var(--calendar_row-weekend_background-color);
+.ghost_accent {
+  left: 14cqw;
+  bottom: -52cqw;
+  -webkit-text-stroke-color: var(--thumbnail_accent);
 }
 </style>
