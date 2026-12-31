@@ -58,6 +58,12 @@ npm run dev
 
 The server uses a bundled list of open-source families from [Google Fonts metadata](https://fonts.google.com/metadata/fonts). Optionally set `GOOGLE_API_KEY` in `.env` for a live catalog. Google Fonts are enabled by default; users can turn them off in the font editor.
 
+### PDF download
+
+The **PDF** button renders the page on the server with headless Chromium.
+Install Chromium so `chromium` is on your `PATH`, or set `CHROME_PATH` in `.env`
+to its executable, then restart the server. The Docker image installs it.
+
 ## Build
 
 ```bash

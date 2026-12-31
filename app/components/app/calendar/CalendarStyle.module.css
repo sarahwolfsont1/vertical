@@ -24,6 +24,10 @@
     --calendar_year_text-align: right;
     --calendar_year_margin: 0;
     --calendar_year_padding-bottom: 0pt;
+    --calendar_year_layer: above;
+    --calendar_year_overlay-edge: top;
+    --calendar_year_overlay-inset: 18pt;
+    --calendar_year_overlay-shadow: none;
 
     --calendar_month_font-family: sans-serif;
     --calendar_month_font-size: 32pt;
@@ -32,6 +36,11 @@
     --calendar_month_color: #333366;
     --calendar_month_text-align: right;
     --calendar_month_margin: 0;
+
+    --calendar_month-image_height: 288pt;
+    --calendar_month-image_width: 100;
+    --calendar_month-image_border-radius: 0pt;
+    --calendar_month-image_margin-bottom: 14pt;
 
     --calendar_daygrid_border-color: #9999ff;
     --calendar_daygrid_border-width: 5pt;
@@ -59,6 +68,7 @@
     --calendar_day-label-gap: 14pt;
     --calendar_day-of-week_font-weight: normal;
     --calendar_day-of-week_font-style: normal;
+    --calendar_day-of-week_text-transform: none;
     --calendar_day-of-week_color: #666666;
 
     --calendar_content_text-align: left;
@@ -272,7 +282,25 @@ h1.month {
     margin: var(--calendar_month_margin);
 }
 
-h2.year {
+/* Replaces the month heading. The frame takes the crop's shape; this row
+   only aligns it, sharing the month's alignment. */
+.month_image_row {
+    flex: 0 0 auto;
+    text-align: var(--calendar_month_text-align);
+    line-height: 0;
+}
+
+.month_image {
+    display: inline-block;
+    border-radius: var(--calendar_month-image_border-radius);
+}
+
+/* Replaces the day grid's usual 1em gap below the month heading. */
+.page[data-month-image] .date_grid {
+    margin-top: var(--calendar_month-image_margin-bottom);
+}
+
+.year {
     line-height: 1em;
     color: var(--calendar_year_color);
     font-family: var(--calendar_year_font-family);
@@ -282,6 +310,24 @@ h2.year {
     text-align: var(--calendar_year_text-align);
     margin: var(--calendar_year_margin);
     margin-bottom: var(--calendar_year_padding-bottom);
+}
+
+/* The year layered on the month image, pinned to its top or bottom edge. */
+.year.year_overlay {
+    position: absolute;
+    z-index: 1;
+    left: var(--calendar_year_overlay-inset);
+    right: var(--calendar_year_overlay-inset);
+    margin: 0;
+    text-shadow: var(--calendar_year_overlay-shadow);
+}
+
+.year_overlay[data-edge="top"] {
+    top: var(--calendar_year_overlay-inset);
+}
+
+.year_overlay[data-edge="bottom"] {
+    bottom: var(--calendar_year_overlay-inset);
 }
 
 .date_grid {
@@ -306,8 +352,10 @@ h2.year {
     display: grid;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
-    align-items: center;
-
+    /* Date, weekday, and events share one baseline; the line of text they form
+       is centered in the row by shrinking the row's track and centering it. */
+    align-items: baseline;
+    align-content: center;
 
     border-bottom: 1px solid #ccc;
 
@@ -384,6 +432,7 @@ h2.year {
     font-weight: var(--calendar_day-of-week_font-weight);
     font-size: var(--calendar_day-of-week_font-size);
     font-style: var(--calendar_day-of-week_font-style);
+    text-transform: var(--calendar_day-of-week_text-transform);
 
     text-align: left;
 }
@@ -394,6 +443,7 @@ h2.year {
 
     display: flex;
     flex-direction: row;
+    align-items: baseline;
     justify-content: flex-start;
 
     text-align: var(--calendar_content_text-align);

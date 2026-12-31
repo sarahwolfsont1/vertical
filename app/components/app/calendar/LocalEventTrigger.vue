@@ -12,7 +12,7 @@ defineProps({ date: { type: Date, required: true } })
       type="button"
       variant="outline"
       size="icon"
-      class="inspector-theme mx-2 size-7 rounded-md border-input bg-background text-muted-foreground shadow-none hover:border-primary hover:bg-muted hover:text-primary focus-visible:ring-2 data-[state=open]:border-primary data-[state=open]:bg-primary data-[state=open]:text-primary-foreground"
+      class="inspector-theme mx-2 size-7 self-center rounded-md border-input bg-background text-muted-foreground shadow-none hover:border-primary hover:bg-muted hover:text-primary focus-visible:ring-2 data-[state=open]:border-primary data-[state=open]:bg-primary data-[state=open]:text-primary-foreground"
       :aria-label="'Add event for ' + date.toLocaleDateString(undefined, { dateStyle: 'long' })"
       title="Add event"
     >

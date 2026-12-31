@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { Star, Trash2, X } from 'lucide-vue-next'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,8 @@ const store = useCalendarStore()
 const open = ref(false)
 const confirming = ref(false)
 const draft = ref(null)
+const keepButton = ref(null)
+const deleteButton = ref(null)
 
 function setOpen(value) {
   if (value) {
@@ -37,6 +39,27 @@ function save() {
   }
 }
 
+// Confirm in place: the footer swaps to the question while the form and the
+// popover keep their size and position. Focus lands on Keep, the safe choice.
+async function askToDelete() {
+  confirming.value = true
+  await nextTick()
+  keepButton.value?.$el.focus()
+}
+
+async function cancelDelete() {
+  confirming.value = false
+  await nextTick()
+  deleteButton.value?.$el.focus()
+}
+
+// Escape backs out of the question before it closes the popover.
+function onEscape(event) {
+  if (!confirming.value) return
+  event.preventDefault()
+  cancelDelete()
+}
+
 function remove() {
   open.value = false
   store.removeEvent(props.event)
@@ -52,22 +75,16 @@ function remove() {
       :aria-label="event ? 'Edit event' : 'Add event'"
       :side-offset="8"
       :collision-padding="12"
+      @escape-key-down="onEscape"
       class="inspector-theme w-80 max-w-[calc(100vw-24px)] max-h-[var(--radix-popover-content-available-height)] overflow-auto rounded-xl p-4 print:hidden"
     >
       <div class="mb-3 flex items-center justify-between">
-        <h3 class="text-sm font-semibold">{{ confirming ? 'Delete event?' : event ? 'Edit event' : 'Add event' }}</h3>
+        <h3 class="text-sm font-semibold">{{ event ? 'Edit event' : 'Add event' }}</h3>
         <Button type="button" variant="ghost" size="icon" class="size-7" aria-label="Close" @click="open = false">
           <X class="size-4" />
         </Button>
       </div>
-      <div v-if="confirming" class="grid gap-4">
-        <p class="break-words text-sm">Remove “{{ event.summary ?? event.name }}” from this calendar?</p>
-        <div class="flex justify-end gap-2">
-          <Button variant="outline" size="sm" @click="confirming = false">Keep event</Button>
-          <Button variant="destructive" size="sm" @click="remove">Delete event</Button>
-        </div>
-      </div>
-      <form v-else class="grid gap-4 text-sm" @submit.prevent="save">
+      <form class="grid gap-4 text-sm" @submit.prevent="save">
         <label class="grid gap-1.5 text-xs font-medium">
           Event name
           <input v-model="draft.name" required class="field" />
@@ -105,8 +122,21 @@ function remove() {
           </label>
         </div>
         <p v-if="event?.recurrenceUid != null" class="text-xs text-muted-foreground">Changes apply to this occurrence only.</p>
-        <div class="flex items-center justify-end gap-2 border-t pt-3">
-          <Button v-if="event" type="button" variant="ghost" size="sm" class="mr-auto gap-1 text-destructive" @click="confirming = true">
+        <div
+          v-if="confirming"
+          role="group"
+          aria-label="Confirm delete"
+          class="flex items-center justify-end gap-2 border-t pt-3"
+        >
+          <p class="mr-auto flex min-w-0 items-center gap-1.5 text-xs font-medium text-destructive" aria-live="polite">
+            <Trash2 class="size-3.5 shrink-0" aria-hidden="true" />
+            Delete this event?
+          </p>
+          <Button ref="keepButton" type="button" variant="ghost" size="sm" @click="cancelDelete">Keep</Button>
+          <Button type="button" variant="destructive" size="sm" @click="remove">Delete</Button>
+        </div>
+        <div v-else class="flex items-center justify-end gap-2 border-t pt-3">
+          <Button v-if="event" ref="deleteButton" type="button" variant="ghost" size="sm" class="mr-auto gap-1 text-destructive" @click="askToDelete">
             <Trash2 class="size-3.5" /> Delete
           </Button>
           <Button type="button" variant="ghost" size="sm" @click="open = false">Cancel</Button>

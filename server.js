@@ -1,5 +1,6 @@
 import variantsByFamily from './api/google-font-variants.json' with { type: 'json' }
 import { registerCalendarImport } from './api/calendar-import.js'
+import { registerPdfExport } from './api/pdf-export.js'
 import { writeFile } from 'node:fs/promises'
 import catalog from './api/google-fonts.json' with { type: 'json' }
 import fastify from 'fastify'
@@ -67,6 +68,8 @@ if (process.argv.includes('--dev')) {
 
 server.register(fastifyCompress)
 registerCalendarImport(server)
+const port = Number(process.env.PORT) || 3001
+registerPdfExport(server, { port })
 
 await server.register(fastifyVite, {
   root: import.meta.url,
@@ -74,4 +77,4 @@ await server.register(fastifyVite, {
 })
 
 await server.vite.ready()
-await server.listen({ host: '0.0.0.0', port: 3001 })
+await server.listen({ host: '0.0.0.0', port })

@@ -4,18 +4,23 @@
 </script>
 
 <script setup>
-  import { defineAsyncComponent, onMounted, onUnmounted, ref } from 'vue';
+  import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref } from 'vue';
   import { cn } from '@/lib/utils';
 
   import { useGoogleFonts } from '@/lib/useGoogleFonts';
-  import { useCalendarStore } from '@/stores/calendarStore';
+  import { createPdf } from '@/lib/exportPdf';
+  import PdfPreviewDialog from '@/components/app/PdfPreviewDialog.vue';
+  import AppToaster from '@/components/app/AppToaster.vue';
+  import { showToast } from '@/lib/toast';
+  import { monthName, useCalendarStore } from '@/stores/calendarStore';
   import { useCssVariables } from '@/stores/cssVariableStore';
   import { useSettingsStore } from '@/stores/settingsStore';
+  import { useMonthImages } from '@/stores/monthImageStore';
 
   import Slider from '@/components/ui/slider/Slider.vue';
   import { AccordionRoot } from 'radix-vue';
   import { Button } from '@/components/ui/button';
-  import { Printer, CalendarDays, FileUp, Grid2X2, Square, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import { Printer, FileDown, LoaderCircle, CalendarDays, FileUp, Grid2X2, Square, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
   import EventTextChoice from '@/components/app/editor/EventTextChoice.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
@@ -28,7 +33,7 @@
   import StylePresets from '@/components/app/sidebar/StylePresets.vue';
   import { PagePatternOptions } from '@/components/app/calendar/styles';
   import { FontEditor } from '@/components/app/editor';
-  import { BetaWarningSidebarGroup, ImportICSSidebarGroup, MonthSelectorSidebarGroup } from '@/components/app/sidebar';
+  import { BetaWarningSidebarGroup, ImportICSSidebarGroup, MonthImageSidebarGroup, MonthSelectorSidebarGroup } from '@/components/app/sidebar';
   import DayLabelEditor from '@/components/app/editor/DayLabelEditor.vue';
 
   const SidebarDials = import.meta.env.DEV
@@ -68,6 +73,28 @@
 
   const isPrinting = ref(true);
   function printCalendar() { window.print(); }
+
+  // Renders the print page on the server, so the result doesn't depend on the
+  // print dialog's destination or settings.
+  const printPage = ref(null);
+  const exporting = ref(false);
+  const pdfPreview = ref(null);
+  async function exportPdf() {
+    exporting.value = true;
+    isPrinting.value = true;
+    try {
+      await nextTick();
+      const page = printPage.value?.firstElementChild;
+      if (!page) throw new Error('Could not find the calendar page.');
+      const month = monthName(calendarStore.currentMonth);
+      const filename = `Vertical ${month} ${calendarStore.currentYear}.pdf`;
+      pdfPreview.value = { ...(await createPdf(page)), filename };
+    } catch (error) {
+      showToast(error.message, { kind: 'error' });
+    } finally {
+      exporting.value = false;
+    }
+  }
   function beforePrint() {
     isPrinting.value = true;
   }
@@ -108,6 +135,11 @@
     value => value === 'tabular-nums'
   );
   const weekdayFormat = bindVariable('--calendar_day-of-week_format');
+  const weekdayCaps = bindVariable(
+    '--calendar_day-of-week_text-transform',
+    enabled => enabled ? 'uppercase' : 'none',
+    value => value === 'uppercase'
+  );
   const weekdayFormats = [
     { value: 'long', text: 'Monday' },
     { value: 'short', text: 'Mon' },
@@ -119,6 +151,28 @@
     { value: 'center', text: 'Center' },
     { value: 'right', text: 'Right' },
   ];
+  const monthImages = useMonthImages();
+  const monthDisplays = [
+    { value: 'text', text: 'Text' },
+    { value: 'image', text: 'Image' },
+  ];
+  const yearLayer = bindVariable('--calendar_year_layer');
+  const yearLayers = [
+    { value: 'above', text: 'Above image' },
+    { value: 'overlay', text: 'On image' },
+  ];
+  const yearOnImage = computed(() => monthImages.mode === 'image' && yearLayer.value === 'overlay');
+  const yearEdge = bindVariable('--calendar_year_overlay-edge');
+  const yearEdges = [
+    { value: 'top', text: 'Top' },
+    { value: 'bottom', text: 'Bottom' },
+  ];
+  const yearInset = bindVariableFloat('--calendar_year_overlay-inset', 'pt');
+  const yearShadow = bindVariable(
+    '--calendar_year_overlay-shadow',
+    enabled => enabled ? '0 1pt 2pt rgb(0 0 0 / 0.45), 0 0 12pt rgb(0 0 0 / 0.35)' : 'none',
+    value => Boolean(value) && value !== 'none'
+  );
   const yearMonthGap = bindVariableFloat('--calendar_year_padding-bottom', 'pt');
   const dayLabelGap = bindVariableFloat('--calendar_day-label-gap', 'pt');
   const cssDayMonthVisible = bindVariable(
@@ -135,12 +189,14 @@
 </script>
 
 <template>
-  <div class="hidden print:block m-0 p-0">
+  <div ref="printPage" class="hidden print:block m-0 p-0">
     <CalendarPage
       :disabled="!isPrinting"
       class="h-[18in] w-[12in]"
     />
   </div>
+  <PdfPreviewDialog :pdf="pdfPreview" @close="pdfPreview = null" />
+  <AppToaster />
   <SidebarDials
     v-if="SidebarDials"
     @width="sidebarWidth = $event"
@@ -185,10 +241,25 @@
       <SidebarHeader class="flex-row items-center justify-between border-b bg-background px-4 py-3">
         <BrandBadge />
         <SidebarTrigger class="min-[769px]:hidden" />
-        <Button size="sm" class="h-8 gap-2 rounded-md px-3 text-xs" @click="printCalendar">
-          <Printer class="size-3.5" aria-hidden="true" />
-          Print
-        </Button>
+        <div class="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            class="h-8 gap-2 rounded-md px-3 text-xs"
+            :disabled="exporting"
+            :aria-busy="exporting"
+            @click="exportPdf"
+          >
+            <LoaderCircle v-if="exporting" class="size-3.5 animate-spin" aria-hidden="true" />
+            <FileDown v-else class="size-3.5" aria-hidden="true" />
+            {{ exporting ? 'Creating…' : 'PDF' }}
+            <span class="sr-only">preview</span>
+          </Button>
+          <Button size="sm" class="h-8 gap-2 rounded-md px-3 text-xs" @click="printCalendar">
+            <Printer class="size-3.5" aria-hidden="true" />
+            Print
+          </Button>
+        </div>
       </SidebarHeader>
       <SidebarContent class="gap-0 bg-background">
         <MonthSelectorSidebarGroup />
@@ -249,14 +320,27 @@
           <h2 class="border-t bg-muted px-4 py-2 text-[10px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">Design</h2>
           <StylePresets />
           <InspectorSection value="heading" title="Month &amp; year" :icon="Type">
-            <Slider v-model="yearMonthGap" label="Space between year and month" :min="-24" :max="48" />
+            <Slider v-if="!yearOnImage" v-model="yearMonthGap" label="Space between year and month" :min="-24" :max="48" />
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Month</legend>
+              <EventTextChoice v-model="monthImages.mode" class="mb-2" label="Show as" name="month-display" :options="monthDisplays" />
               <EventTextChoice v-model="monthAlignment" class="mb-2" label="Alignment" name="month-alignment" :options="headingAlignments" />
-              <FontEditor prefix="calendar_month" />
+              <FontEditor v-if="monthImages.mode === 'text'" prefix="calendar_month" />
+              <MonthImageSidebarGroup v-else />
             </fieldset>
             <fieldset class="min-w-0">
               <legend class="mb-2 text-xs font-medium">Year</legend>
+              <template v-if="monthImages.mode === 'image'">
+                <EventTextChoice v-model="yearLayer" class="mb-2" label="Position" name="year-layer" :options="yearLayers" />
+                <template v-if="yearLayer === 'overlay'">
+                  <EventTextChoice v-model="yearEdge" class="mb-2" label="Edge" name="year-edge" :options="yearEdges" />
+                  <Slider v-model="yearInset" label="Distance from edge" :min="0" :max="96" />
+                  <label class="mb-2 flex cursor-pointer items-center gap-2 text-xs">
+                    <input v-model="yearShadow" type="checkbox" class="size-4 accent-primary" />
+                    Shadow behind text
+                  </label>
+                </template>
+              </template>
               <EventTextChoice v-model="yearAlignment" class="mb-2" label="Alignment" name="year-alignment" :options="headingAlignments" />
               <FontEditor prefix="calendar_year" />
             </fieldset>
@@ -335,6 +419,10 @@
                 name="weekday-format"
                 :options="weekdayFormats"
               />
+              <label class="mb-2 flex cursor-pointer items-center gap-2 text-xs">
+                <input v-model="weekdayCaps" type="checkbox" class="size-4 accent-primary" />
+                All caps
+              </label>
             </DayLabelEditor>
           </InspectorSection>
         </AccordionRoot>

@@ -24,6 +24,13 @@ RUN npm prune --omit=dev
 # ---
 
 FROM base
+# Chromium renders the Download PDF button's output. It runs as root here,
+# where its sandbox can't start; the server turns off scripts and limits
+# network access for the pages it renders instead.
+RUN apt-get update -qq && \
+    apt-get install --no-install-recommends -y chromium fonts-liberation && \
+    rm -rf /var/lib/apt/lists/*
+ENV CHROME_PATH="/usr/bin/chromium" CHROME_NO_SANDBOX="1"
 COPY --from=build /app /app
 
 EXPOSE 3001

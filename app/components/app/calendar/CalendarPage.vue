@@ -4,6 +4,10 @@
 
   import { useCalendarStore, monthName, weekdayName } from "@/stores/calendarStore"
   import { useCssVariables } from '@/stores/cssVariableStore';
+  import { useMonthImages } from '@/stores/monthImageStore';
+  import { cropAspect, useMonthImageBox } from './useMonthImageBox';
+  import CroppedImage from './CroppedImage.vue';
+  import { measurePageOverflow } from '@/lib/pageOverflow';
 
   import LocalEventTrigger from './LocalEventTrigger.vue';
   import SketchyLine from './SketchyLine.vue';
@@ -13,6 +17,17 @@
 
   const { bindVariable } = useCssVariables()
   const store = useCalendarStore();
+  const monthImages = useMonthImages();
+  monthImages.load();
+  const imageBox = useMonthImageBox();
+  const imageSize = computed(() => {
+    if (!monthImages.showsImage) return null
+    const { width, height } = imageBox.sizeFor(cropAspect(monthImages.current))
+    return { width: width + 'pt', height: height + 'pt' }
+  });
+  const yearLayer = bindVariable('--calendar_year_layer');
+  const yearEdge = bindVariable('--calendar_year_overlay-edge');
+  const yearOnImage = computed(() => monthImages.showsImage && yearLayer.value === 'overlay');
 
   const props = defineProps({
     class: { type: String, default: null, required: false },
@@ -28,6 +43,7 @@
     return CalendarStyle[key]
   });
 
+  const sheet = ref(null)
   const grid = ref(null)
 
   // Read unscaled layout positions so zoom and the wall transform do not
@@ -58,6 +74,21 @@
     onCleanup(() => observer.disconnect())
   }, { flush: 'post' })
 
+  // Tell the image settings when the page no longer fits its sheet, while
+  // the person is still adjusting it.
+  watch([sheet, grid, () => monthImages.showsImage, yearOnImage], (_, __, onCleanup) => {
+    if (!props.interactive || !sheet.value || !grid.value) return
+    const measure = () => { monthImages.pageOverflow = measurePageOverflow(sheet.value) }
+    const observer = new ResizeObserver(measure)
+    // The heading can grow and push the grid down without the grid resizing.
+    observer.observe(sheet.value)
+    for (const child of sheet.value.children) observer.observe(child)
+    onCleanup(() => {
+      observer.disconnect()
+      monthImages.pageOverflow = 0
+    })
+  }, { flush: 'post' })
+
   function isWeekend(date) {
     const day = date.getDay()
     return (day === 0 || day === 6)
@@ -67,15 +98,33 @@
 <template>
   <div
     v-if="!props.disabled"
+    ref="sheet"
     :class="cn(props.class, CalendarStyle.page, cssPagePatternClass)"
+    :data-month-image="monthImages.showsImage || undefined"
   >
-    <h2 :class="CalendarStyle.year">
+    <h2 v-if="!yearOnImage" :class="CalendarStyle.year">
       {{ store.currentYear }}
     </h2>
-    <h1 :class="CalendarStyle.month">
+    <h1 v-if="monthImages.showsImage" :class="CalendarStyle.month_image_row">
+      <CroppedImage
+        :image="monthImages.current"
+        :alt="monthName(store.currentMonth)"
+        :class="CalendarStyle.month_image"
+        :style="imageSize"
+      >
+        <span
+          v-if="yearOnImage"
+          :class="[CalendarStyle.year, CalendarStyle.year_overlay]"
+          :data-edge="yearEdge"
+        >
+          {{ store.currentYear }}
+        </span>
+      </CroppedImage>
+    </h1>
+    <h1 v-else :class="CalendarStyle.month">
       {{ monthName(store.currentMonth) }}
     </h1>
-    <div ref="grid" :class="CalendarStyle.date_grid" :data-alignment="eventAlignment">
+    <div ref="grid" :class="CalendarStyle.date_grid" :data-alignment="eventAlignment" data-date-grid>
       <div
         v-for="day in store.currentDays"
         :key="day.date.toISOString()"

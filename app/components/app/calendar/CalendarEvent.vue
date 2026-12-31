@@ -22,7 +22,7 @@ defineProps({
       :data-range-start="event.multiDay ? event.key : undefined"
       :title="event.name"
     >
-      <span class="relative top-0.5 flex min-w-0">
+      <span class="flex min-w-0">
         <span class="truncate">{{ event.summary ?? event.name }}</span>
         <span v-if="event.continued" class="shrink-0 whitespace-nowrap">, continued</span>
         <span v-else-if="event.startTime" class="shrink-0 whitespace-nowrap">, {{ event.startTime }}</span>
