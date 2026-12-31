@@ -2,7 +2,7 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 
 export const useSettingsStore = defineStore('settingsStore', () => {
-    const allowGoogle = ref(false);
+    const allowGoogle = ref(true);
 
     const recentFonts = ref([]);
     // Shared by every design, including builds where DialKit isn't mounted.
