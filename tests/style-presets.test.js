@@ -4,7 +4,7 @@ import { createApp, nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import persist from 'pinia-plugin-persistedstate'
 import { useCssVariables } from '../app/stores/cssVariableStore.js'
-import { matchingPreset, stylePresets } from '../app/components/app/calendar/stylePresets.js'
+import { defaultPreset, matchingPreset, stylePresets } from '../app/components/app/calendar/stylePresets.js'
 
 test('preset edits are isolated, persist on reload and clear on switch', async () => {
   const storage = new Map()
@@ -22,7 +22,11 @@ test('preset edits are isolated, persist on reload and clear on switch', async (
     return useCssVariables(pinia)
   }
   const store = load()
-  const [original, sample] = stylePresets
+  // A first visit starts on the default preset.
+  assert.equal(matchingPreset(store.variables), defaultPreset)
+  await nextTick()
+  assert.deepEqual(Object.fromEntries(style), defaultPreset.variables)
+  const sample = stylePresets.find(preset => preset !== defaultPreset)
   store.applyPreset(sample)
   assert.equal(matchingPreset(store.variables), sample)
   store.setVariable('--calendar_month_color', '#123456')
@@ -32,10 +36,14 @@ test('preset edits are isolated, persist on reload and clear on switch', async (
   const restored = load()
   await nextTick()
   assert.equal(style.get('--calendar_month_color'), '#123456')
-  for (const preset of [...stylePresets, original]) {
+  for (const preset of [...stylePresets, sample]) {
     restored.applyPreset(preset)
     await nextTick()
     assert.deepEqual(Object.fromEntries(style), preset.variables)
     assert.equal(matchingPreset(restored.variables), preset)
   }
+  restored.clearStore()
+  await nextTick()
+  assert.equal(matchingPreset(restored.variables), defaultPreset)
+  assert.deepEqual(Object.fromEntries(style), defaultPreset.variables)
 })

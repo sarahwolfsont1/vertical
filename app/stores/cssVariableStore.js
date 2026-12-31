@@ -1,8 +1,10 @@
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
+import { defaultPreset } from "../components/app/calendar/stylePresets.js";
 
 export const useCssVariables = defineStore('cssVariablesStore', () => {
-  const variables = ref({})
+  // Saved designs replace this when the store loads from storage.
+  const variables = ref({ ...defaultPreset.variables })
   const target    = computed(() => window?.document?.documentElement)
 
   function bindVariable(
@@ -51,11 +53,13 @@ export const useCssVariables = defineStore('cssVariablesStore', () => {
   }
 
   function clearStore() {
-    variables.value = {}
+    variables.value = { ...defaultPreset.variables }
   }
 
   // Snapshot keys so removing overrides also restores the stylesheet defaults.
-  watch(() => ({ ...variables.value }), (next, previous) => {
+  // Immediate, so a first visit applies the default preset too.
+  watch(() => ({ ...variables.value }), (next, previous = {}) => {
+    if (typeof window === 'undefined') return
     const style = target.value.style
     for (const key of Object.keys(previous)) {
       if (!(key in next)) style.removeProperty(key)
@@ -63,7 +67,7 @@ export const useCssVariables = defineStore('cssVariablesStore', () => {
     for (const [key, value] of Object.entries(next)) {
       if (previous[key] !== value) style.setProperty(key, value)
     }
-  })
+  }, { immediate: true })
 
   return {
     variables,

@@ -20,7 +20,7 @@
   import Slider from '@/components/ui/slider/Slider.vue';
   import { AccordionRoot } from 'radix-vue';
   import { Button } from '@/components/ui/button';
-  import { Printer, FileDown, LoaderCircle, CalendarDays, FileUp, Grid2X2, Square, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
+  import { FileDown, LoaderCircle, CalendarDays, FileUp, Grid2X2, Square, PaintBucket, Scaling, Type, List } from 'lucide-vue-next';
   import InspectorSection from '@/components/app/sidebar/InspectorSection.vue';
   import EventTextChoice from '@/components/app/editor/EventTextChoice.vue';
   import ColorField from '@/components/app/editor/ColorField.vue';
@@ -72,7 +72,6 @@
   const { bindVariable, bindVariableFloat } = cssVariablesStore;
 
   const isPrinting = ref(true);
-  function printCalendar() { window.print(); }
 
   // Renders the print page on the server, so the result doesn't depend on the
   // print dialog's destination or settings.
@@ -244,7 +243,6 @@
         <div class="flex items-center gap-2">
           <Button
             size="sm"
-            variant="outline"
             class="h-8 gap-2 rounded-md px-3 text-xs"
             :disabled="exporting"
             :aria-busy="exporting"
@@ -252,12 +250,7 @@
           >
             <LoaderCircle v-if="exporting" class="size-3.5 animate-spin" aria-hidden="true" />
             <FileDown v-else class="size-3.5" aria-hidden="true" />
-            {{ exporting ? 'Creating…' : 'PDF' }}
-            <span class="sr-only">preview</span>
-          </Button>
-          <Button size="sm" class="h-8 gap-2 rounded-md px-3 text-xs" @click="printCalendar">
-            <Printer class="size-3.5" aria-hidden="true" />
-            Print
+            {{ exporting ? 'Creating…' : 'Export PDF' }}
           </Button>
         </div>
       </SidebarHeader>

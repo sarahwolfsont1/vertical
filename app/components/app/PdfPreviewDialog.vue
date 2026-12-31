@@ -2,7 +2,6 @@
   import { computed, onUnmounted, ref, watch } from 'vue';
   import { Download, TriangleAlert } from 'lucide-vue-next';
   import { Button } from '@/components/ui/button';
-  import { showToast } from '@/lib/toast';
   import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
   // Shows the server-rendered PDF before saving it.
@@ -32,7 +31,6 @@
     Object.assign(document.createElement('a'), { href, download: filename }).click();
     setTimeout(() => URL.revokeObjectURL(href), 10000);
     emit('close');
-    showToast(`Downloaded ${filename}`);
   }
 
 </script>
